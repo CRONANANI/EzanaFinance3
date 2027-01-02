@@ -389,8 +389,12 @@ test('exemplary layout: a member of Congress gets the approved rows, in order', 
   assert.equal(lay.slug, 'congress-member-profile');
   assert.deepEqual(lay.rows, [
     ['desk'],
-    ['portfolio', 'findings', 'lean'],
-    ['similar', 'news', 'positions'],
+    /* Jan 2 2027, the owner's layout directive: the figures in one strip, the portfolio beside the trading lean, then
+       the rest by what each holds. */
+    ['figures'],
+    ['portfolio', 'lean'],
+    ['findings', 'similar'],
+    ['positions', 'news'],
   ]);
   for (const row of lay.rows) for (const k of row) assert.ok(L.LAYOUT_CARDS[k], k);
   assert.equal(L.exemplaryLayoutFor({ dossier: { kind: 'company' } }), null);
@@ -510,12 +514,11 @@ test('every Sonar answer carries the skeleton: menu, composer, three tools, foll
   assert.match(sk, /<SonarRelatedQuestions/);
 });
 
-test('two rows of three stack into columns, so a short card lets the one beneath rise', async () => {
+/* Jan 2 2027: three columns of a fixed kind left one of them empty. The report uses the grid every answer shares. */
+test('the report is packed by the shared grid, so a short card lets the one beneath rise', () => {
   const src = read('src/components/sonar/congress/CongressProfileReport.jsx');
-  assert.match(src, /export function groupRows/);
-  assert.match(src, /is-stacked/);
-  const css = read('src/components/sonar/congress/congress-profile-report.css');
-  assert.match(css, /\.cpr-row\.is-stacked > \.cpr-col/);
+  assert.match(src, /<AnswerGrid\b/);
+  assert.doesNotMatch(src, /groupRows|is-stacked|cpr-row/);
 });
 
 test('Build menu: four categories, real resources only, footer actions', () => {

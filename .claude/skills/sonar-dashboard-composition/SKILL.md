@@ -53,6 +53,14 @@ card fills, 10px gaps or icons in headings, section 17 wins.
 - A stored answer is drawn with today's layout and its own figures and period; it is never recalculated.
 - A figure is said once. A missing part closes its space. Colour judges returns only.
 
+**Jan 2 2027, owner's directive: one page for every answer.** Margins, grid, summary, figures and evidence are in section 17,
+"The page of an answer". It wins over any older row plan here or in `references/`, the DCF's full-width rows included.
+
+- What a research family shows is a mapping and never a template: `dashboard/tasks.js` and `coverage.js` (dimensions a question
+  asks for), `OBJECTIVE_VIEWS` in `presentation/panel-components.js` (components per objective), `references/QUERY_FAMILIES.md`.
+- How wide and tall a component is belongs to its kind. Fix a wrong estimate there, never with a row written for one answer.
+- The same saved result feeds the page and the assistant. Neither recalculates or has a schema of its own.
+
 ## 2. Composition reasoning (do this before choosing any chart)
 
 1. What exactly is asked? Name the result (a set of companies, a value, a direction, a cause).

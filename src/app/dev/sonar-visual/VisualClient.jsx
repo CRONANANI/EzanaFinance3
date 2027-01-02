@@ -51,7 +51,7 @@ export default function VisualClient({ view, report, caseKey }) {
           ) : null}
           {view === 'loading' ? <SonarLoadingState estimate={{ seconds: 40 }} /> : null}
           {['ping-company', 'ping-country', 'ping-congress'].includes(view) ? (
-            <section className="snr-band snr-band--page sonar-theme snr-live snr-stage2 snr-composed">
+            <section className="snr-band snr-band--page sonar-theme snr-live snr-stage2 snr-composed snr-boarded">
               <div className="snr-inner">
                 <div className="snr-cols snr-cols--board">
                   <SonarPingBoard
@@ -71,7 +71,7 @@ export default function VisualClient({ view, report, caseKey }) {
             </section>
           ) : null}
           {view === 'congress' ? (
-            <section className="snr-band snr-band--page sonar-theme snr-live snr-stage2 snr-composed">
+            <section className="snr-band snr-band--page sonar-theme snr-live snr-stage2 snr-composed snr-boarded">
               <div className="snr-inner">
                 <div className="snr-cols snr-cols--board">
                   <div className="snr-cii snr-pb snr-pb--congress">

@@ -23,7 +23,7 @@ import {
 } from '@/components/sonar/answer/AnswerParts';
 import { barsOf, portfolioDashboard } from '@/lib/sonar/presentation/answer-dashboard';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
-import { packBento } from '@/lib/sonar/dashboard/layout';
+import { AnswerGrid } from '@/components/sonar/AnswerGrid';
 import { contextChange } from '@/lib/sonar/portfolio/context';
 import { modelledVolatility, rebalance } from '@/lib/sonar/portfolio/rebalance';
 import './portfolio-answer.css';
@@ -1032,14 +1032,11 @@ function sizeOf(id, p) {
       return [12, 8, 420];
   }
 }
-/** Rows of the grid, by the board's own packing: reading order kept, no short piece stretched. */
-function packCells(list) {
-  const items = list.filter(Boolean);
-  const placed = new Map(
-    packBento(items.map(([id, , [span, min, h]]) => ({ id, span, min, h }))).map((x) => [x.id, x]),
-  );
-  return items.map(([id, node]) => ({ id, node, ...placed.get(id) }));
-}
+/** Cards of the shared grid (AnswerGrid.jsx), in reading order. */
+const gridCells = (list) =>
+  list
+    .filter(Boolean)
+    .map(([id, node, [span, min, h, flow]]) => ({ id, node, span, min, h, flow }));
 
 /* ── the answer ────────────────────────────────────────────────────────── */
 
@@ -1158,7 +1155,7 @@ export function PortfolioAnswer({
   /* The workspace: each piece as wide as what it holds, packed in reading order. A piece that has
      nothing to show takes no place. */
   const cells = full
-    ? packCells([
+    ? gridCells([
         ...lead.filter((id) => id !== 'screen').map((id) => [id, block(id), sizeOf(id, p)]),
         d.drawn.holdings && [
           'holdings',
@@ -1176,7 +1173,7 @@ export function PortfolioAnswer({
             <Findings items={d.findings} shown={8} />
             {d.insight ? <Insight>{d.insight}</Insight> : null}
           </div>,
-          [6, 5, 60 + 84 * (d.findings.length + (d.insight ? 1 : 0))],
+          [6, 5, 60 + 84 * (d.findings.length + (d.insight ? 1 : 0)), 0.6],
         ],
         lead.includes('screen') && ['screen', block('screen'), sizeOf('screen', p)],
       ])
@@ -1209,17 +1206,7 @@ export function PortfolioAnswer({
             </div>
           ) : null}
           {strategiesLead ? strategies : null}
-          <div className="pfa-grid">
-            {cells.map((c) => (
-              <div
-                key={c.id}
-                className="pfa-cell"
-                style={{ '--span': c.span, '--rows': c.rowSpan }}
-              >
-                {c.node}
-              </div>
-            ))}
-          </div>
+          <AnswerGrid cells={cells} />
           {strategiesLead ? null : strategies}
         </>
       ) : (

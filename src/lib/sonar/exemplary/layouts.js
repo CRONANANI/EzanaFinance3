@@ -14,7 +14,8 @@
 /** The cards a layout may name, and what each one shows. */
 export const LAYOUT_CARDS = {
   desk: 'Desk summary: one-line headline and one short paragraph',
-  portfolio: 'Estimated portfolio value with 1Y, 3Y, 5Y, 10Y and all-time periods, and key figures',
+  portfolio: 'Estimated portfolio value with 1Y, 3Y, 5Y, 10Y and all-time periods',
+  figures: 'The key figures of the disclosures, in one strip',
   findings: 'Key findings: what the full brief adds beyond the desk summary, as bullets',
   lean: 'Trading lean: disclosed purchases against sales, past 12 months, with why it reads so',
   similar: 'Similar portfolios in Congress',
@@ -30,7 +31,14 @@ export const EXEMPLARY_LAYOUTS = [
     reviewed: '2026-11-21',
     /* A ping that resolves to one member of Congress (dossier kind 'politician'). */
     matches: (live) => live?.dossier?.kind === 'politician',
-    rows: [['desk'], ['portfolio', 'findings', 'lean'], ['similar', 'news', 'positions']],
+    /* Reading order. Which cards share a row follows from their content (AnswerGrid.jsx). */
+    rows: [
+      ['desk'],
+      ['figures'],
+      ['portfolio', 'lean'],
+      ['findings', 'similar'],
+      ['positions', 'news'],
+    ],
     tools: ['controls', 'sources', 'steps'],
   },
 ];

@@ -11,6 +11,7 @@ import Link from 'next/link';
 import ResearchReport from '../research/ResearchReport';
 import { stateFromRunRow } from '@/lib/sonar/saved';
 import { dateLabel } from './ResearchWorkspaceShell';
+import { StoredAnswerPage } from './StoredAnswerPage';
 import './research-workspace.css';
 
 export default function PastRunClient({ id }) {
@@ -36,23 +37,30 @@ export default function PastRunClient({ id }) {
   }, [id]);
   const research = useMemo(() => stateFromRunRow(row), [row]);
 
-  if (state === 'loading') return <p className="srw-note srw-pad">Loading.</p>;
+  if (state === 'loading')
+    return (
+      <StoredAnswerPage>
+        <p className="srw-note srw-pad">Loading.</p>
+      </StoredAnswerPage>
+    );
   if (state !== 'ready' || !research) {
     return (
-      <div className="srw-pad">
-        <p className="srw-empty">
-          {state === 'missing' || (state === 'ready' && !research)
-            ? 'This research run is not available.'
-            : 'This research run is not available right now.'}
-        </p>
-        <Link className="srw-btn" href="/sonar/history">
-          Back to research history
-        </Link>
-      </div>
+      <StoredAnswerPage>
+        <div className="srw-pad">
+          <p className="srw-empty">
+            {state === 'missing' || (state === 'ready' && !research)
+              ? 'This research run is not available.'
+              : 'This research run is not available right now.'}
+          </p>
+          <Link className="srw-btn" href="/sonar/history">
+            Back to research history
+          </Link>
+        </div>
+      </StoredAnswerPage>
     );
   }
   return (
-    <div className="srw-saved">
+    <StoredAnswerPage>
       <div className="srw-saved-bar">
         <Link className="srw-btn" href="/sonar/history">
           <i className="bi bi-arrow-left" aria-hidden="true" />
@@ -75,6 +83,6 @@ export default function PastRunClient({ id }) {
         </p>
       ) : null}
       <ResearchReport state={research} />
-    </div>
+    </StoredAnswerPage>
   );
 }

@@ -281,7 +281,7 @@ A pattern seen wrong on one page is looked for on the others. A single preferenc
 
 A Sonar answer is drawn in two places from one set of results: the research page (`ResearchBoard.jsx`) and the assistant (`src/components/sonar/answer/`). They differ in space and in what is folded away, never in a figure, a period or a conclusion. Which figure and which chart lead is decided once, by fixed rules, in `src/lib/sonar/presentation/emphasis.js`. No model chooses a layout.
 
-| Space            | Research page (`sonar-white.css`, section 6)     | Assistant (`sonar-answer.css`)           |
+| Space            | Every full page (`sonar-shell.css`)              | Assistant (`sonar-answer.css`)           |
 | ---------------- | ------------------------------------------------ | ---------------------------------------- |
 | Between sections | `--sonar-row-gap` 40px, 32px on phones           | `--sda-gap-section` 22px                 |
 | Side by side     | `--sonar-col-gap` 24px                           | `--sda-gap`                              |
@@ -293,7 +293,7 @@ A Sonar answer is drawn in two places from one set of results: the research page
 The assistant follows the account's theme; the page is always white. Rules for both:
 
 - **Order.** The conclusion, the figure it rests on, the chart that shows it, what explains it, what speaks against it, what is missing, what to ask next. A part with nothing to say is left out and its space closes.
-- **Seven parts, always in this order on a full page** (`src/lib/sonar/dashboard/skeleton.js`): desk summary, key figures, primary analysis, supporting analysis, interpretation and risks, evidence and methodology, follow-up. Each is its own 12-column grid, 40px from the next, with its name over it. The first analysis card is the primary one and takes the full width. An empty part has no heading and no link.
+- **Seven parts, always in this order on a full page** (`src/lib/sonar/dashboard/skeleton.js`): desk summary, key figures, primary analysis, supporting analysis, interpretation and risks, evidence and methodology, follow-up. The three in the middle share one grid, so an explanation can stand beside its chart. They have links in the list beside the answer and no heading of their own. An empty part has no link and no space.
 - **A valuation** leads with the market value beside each case, marked, on one scale. The cases, the grid and the peers follow as tables. In the assistant they open on request. A calculated bar is never drawn as an observed one: its label says model.
 - **Say a figure once.** A sentence whose every figure is already on screen is dropped (`withoutRepeats`).
 - **A figure earns its place.** The run's confidence, its checks and "1 company screened" are about the run. They stand in the methodology section, never in the row of figures (`informativeTiles`).
@@ -302,3 +302,28 @@ The assistant follows the account's theme; the page is always white. Rules for b
 - **A rate moves by points.** 4.12% to 3.66% is down 0.46 points, not 11%.
 - **Reserve no space for what may not come.** A chart that has not loaded takes none.
 - **An action says what it does.** "Simulate reducing ORCL to 10%", never "Reduce ORCL": nothing is traded by asking.
+
+### The page of an answer (January 2, 2027)
+
+Every full-page answer has the same margins, width and rhythm: research, a ping, a country, a member of Congress, an industry report, a portfolio, a deep run, a stored answer. The subject never decides them. Tests: `npm run test:sonar-answer-shell`.
+
+```
+page edge | gutter | research menu | 24px | answer, to the same gutter on the right
+```
+
+| Measure           | Token                   | At 1900px | At 1440px | Phone |
+| ----------------- | ----------------------- | --------- | --------- | ----- |
+| Gutter, each side | `--sonar-page-gutter`   | 48px      | 36px      | 16px  |
+| Research menu     | `--sonar-menu-width`    | 212px     | 212px     | row   |
+| Menu to answer    | `--sonar-column-gap`    | 24px      | 24px      |       |
+| The answer starts |                         | 284px     | 272px     | 16px  |
+| Widest page       | `--sonar-workspace-max` | 2200px    | 2200px    |       |
+
+- **One container.** `sonar-shell.css` holds the page. A new answer type adds no wrapper, `max-width`, side padding or gap of its own. The toolbar, the summary, each chart and the follow-up field start on one line.
+- **One grid.** Cards go to `AnswerGrid.jsx` in reading order, each with the width it prefers, the least it can be read at, and a height estimated from its own rows. `packRows` (`src/lib/sonar/dashboard/layout.js`) chooses between a full row, two cards, a tall card beside up to three short ones, two and two, or three or four small ones, and takes the cut that leaves the least empty. Nobody writes rows by hand and no model chooses them.
+- **Widths belong to a kind of component,** never to a subject: `componentSpan` and `componentHeight` for shared components, `cards.js` and `valuation-parts.js` for the board, `adaptive/section-cells.js` for the adaptive report. A table of more than four columns is never under eight twelfths.
+- **The card that answers the question** is the widest of its row, seven twelfths or more.
+- **Nothing is held open.** A card that turns out empty is taken out and the rest are packed again. A study that could not be worked out is a line beside the analysis. It is never a section that says "Not calculated".
+- **The summary is the answer:** a headline and at most two short paragraphs. Further findings are one card beside the charts (`KeyPoints.jsx`), and only when no finding says them. Deeper research is offered after the answer.
+- **Figures** are one strip on the left edge (`AnswerFigures.jsx`). Fewer than four keep the width of four. A multiple of a loss reads "Not meaningful". A return over a period longer than the listing is missing.
+- **Evidence** is one section at the foot: what was used, the cited records behind one line, each once, and the limits once.

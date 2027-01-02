@@ -38,7 +38,7 @@ export default function ResearchClient() {
   }, [initial, run]);
 
   return (
-    <main className="srp">
+    <main className="srp sonar-theme">
       <form
         className="srp-bar"
         onSubmit={(e) => {

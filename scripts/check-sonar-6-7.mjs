@@ -362,7 +362,13 @@ test('no duplicate ids, no unsupported types, valid spans, no gaps in any row', 
     assert.ok(Number.isInteger(c.span.mid) && c.span.mid >= 1 && c.span.mid <= 6);
   }
   const rows = new Map();
-  for (const c of s.cards) rows.set(c.row, (rows.get(c.row) || 0) + c.span.wide);
+  /* Jan 2 2027: cards in one stack are one column of their row. */
+  const stacks = new Set();
+  for (const c of s.cards) {
+    if (c.stack && stacks.has(c.stack)) continue;
+    if (c.stack) stacks.add(c.stack);
+    rows.set(c.row, (rows.get(c.row) || 0) + c.span.wide);
+  }
   for (const [, sum] of rows) assert.equal(sum, 12);
 });
 
@@ -475,7 +481,12 @@ test('an invalid spec fails validation and the board falls back', () => {
 
 test('a failed card does not crash the answer; partial data is labelled', () => {
   const board = read('src/components/sonar/research/ResearchBoard.jsx');
-  assert.match(board, /<SonarCardBoundary cardId=\{c\.id\} title=\{c\.title\}>/);
+  /* Jan 2 2027: the shared grid wraps each card. */
+  assert.match(board, /Wrap=\{SonarCardBoundary\}/);
+  assert.match(
+    read('src/components/sonar/AnswerGrid.jsx'),
+    /<Wrap cardId=\{c\.id\} title=\{c\.title\}>/,
+  );
   const s = compose('How has revenue changed over time?', [
     visual(
       'r',
@@ -1146,34 +1157,32 @@ test('valuation parts share one state: an edit moves every card to the same numb
   assert.ok(rb.includes('modelling={valuationModel?.modelling || null}'));
 });
 
-test('height-aware bento: stacks two short cards beside a tall one, natural heights, reading order kept', () => {
-  const rows = L.packBento([
+/* Jan 2 2027, the owner's layout directive: packRows replaces the bento. A column of short cards is a real stack
+   and not two rows of a grid, so a tall neighbour opens no gap between them. */
+test('height-aware rows: short cards stack beside a tall one, reading order kept', () => {
+  const rows = L.packRows([
     { id: 'tall', span: 8, min: 6, h: 560 },
     { id: 'a', span: 4, min: 4, h: 200 },
     { id: 'b', span: 4, min: 3, h: 220 },
     { id: 'c', span: 7, min: 6, h: 460 },
-    { id: 'd', span: 5, min: 4, h: 160 },
-    { id: 'e', span: 6, min: 6, h: 1600 },
-    { id: 'f', span: 6, min: 6, h: 300 },
+    { id: 'd', span: 5, min: 4, h: 420 },
   ]);
   const by = Object.fromEntries(rows.map((r) => [r.id, r]));
   assert.deepEqual(
     rows.map((r) => r.id),
-    ['tall', 'a', 'b', 'c', 'd', 'e', 'f'],
+    ['tall', 'a', 'b', 'c', 'd'],
     'reading order',
   );
-  assert.equal(by.tall.rowSpan, 2);
-  assert.ok(
-    by.a.stacked && by.b.stacked && by.a.row === by.tall.row && by.b.row === by.tall.row + 1,
-  );
-  assert.equal(by.a.span, 4);
-  assert.equal(by.d.natural, true, 'a short card beside a taller one keeps its own height');
-  assert.equal(by.c.natural, false);
-  assert.notEqual(by.e.row, by.f.row, 'extremes do not share a row');
-  assert.deepEqual(
-    L.packBento(rows.map((r) => ({ id: r.id, span: 6, min: 6, h: 300 }))),
-    L.packBento(rows.map((r) => ({ id: r.id, span: 6, min: 6, h: 300 }))),
-  );
+  assert.ok(by.a.stack && by.a.stack === by.b.stack && by.a.row === by.tall.row);
+  assert.equal(by.tall.span + by.a.span, 12);
+  assert.equal(by.c.row, by.d.row);
+  const [e, f] = L.packRows([
+    { id: 'e', span: 6, min: 6, h: 1600 },
+    { id: 'f', span: 6, min: 6, h: 300 },
+  ]);
+  assert.notEqual(e.row, f.row, 'extremes do not share a row');
+  const same = rows.map((r) => ({ id: r.id, span: 6, min: 6, h: 300 }));
+  assert.deepEqual(L.packRows(same), L.packRows(same));
   const spec = C.composeDashboard({
     question: 'Who is lobbying hardest on AI regulation?',
     candidates: [
@@ -1193,7 +1202,6 @@ test('height-aware bento: stacks two short cards beside a tall one, natural heig
         type: 'findings',
         span: { wide: 8, mid: 6 },
         row: 1,
-        rowSpan: 2,
         minHeight: 0,
         reason: 'x',
       },
@@ -1202,6 +1210,7 @@ test('height-aware bento: stacks two short cards beside a tall one, natural heig
         type: 'research_team',
         span: { wide: 4, mid: 6 },
         row: 1,
+        stack: 's',
         minHeight: 0,
         reason: 'x',
       },
@@ -1209,7 +1218,8 @@ test('height-aware bento: stacks two short cards beside a tall one, natural heig
         id: 'v',
         type: 'methodology',
         span: { wide: 4, mid: 6 },
-        row: 2,
+        row: 1,
+        stack: 's',
         minHeight: 0,
         reason: 'x',
       },
@@ -1218,12 +1228,7 @@ test('height-aware bento: stacks two short cards beside a tall one, natural heig
   assert.deepEqual(
     C.validateDashboardSpec(stacked),
     { ok: true, errors: [] },
-    'a two-row card counts in both rows',
-  );
-  const css = read('src/components/sonar/research/research-board.css');
-  assert.ok(
-    /data-rows='2'\][^}]*grid-row: span 2/.test(css) &&
-      /data-natural='true'\][^}]*align-self: start/.test(css),
+    'a stack is one column of its row',
   );
   /* Dec 1 2026: the bento gap is the one research card gap, 10px. */
   assert.match(read('src/components/sonar/sonar-tokens.css'), /--sonar-research-card-gap: 10px/);

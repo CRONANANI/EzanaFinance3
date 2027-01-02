@@ -26,6 +26,23 @@ export function askedReturn(question, now = Date.now()) {
     : { code: null, column: null, words: p.words, over: null };
 }
 
+/**
+ * The source repeats the change since the listing in every period that is longer than the listing, so a company
+ * that began trading three weeks ago "returned" the same over a month, a year and ten years. A period as long as
+ * the whole history is not a return over that period: it is missing (Jan 2 2027).
+ * @param {object} r  one company's row from the source, by column
+ * @returns {{ row: object, short: boolean }} the row with those periods removed
+ */
+export function tradedReturns(r) {
+  const since = Number(r?.max);
+  if (r?.max == null || !Number.isFinite(since) || since === 0)
+    return { row: r || {}, short: false };
+  const row = { ...r };
+  for (const k of Object.keys(row))
+    if (k !== 'max' && k !== 'symbol' && Number(row[k]) === since) row[k] = null;
+  return { row, short: row['1Y'] == null && r['1Y'] != null };
+}
+
 /** Rows with the asked figure, best first; rows without it are left out, never filled. */
 export const rankAsked = (rows) =>
   rows

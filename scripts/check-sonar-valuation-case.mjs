@@ -502,7 +502,7 @@ test('a part with nothing in it has no heading and no link', () => {
   assert.match(frame, /document\.getElementById\(s\.id\)\)\s*\n?\s*\.map\(\(s\) => s\.id\)/);
 });
 
-test('the composer keeps to those parts and never shares a row between two', () => {
+test('the composer keeps to those parts and the answer to the question leads its row', () => {
   const spec = composeDashboard({
     question: 'Is Newco overvalued?',
     candidates: [
@@ -522,7 +522,9 @@ test('the composer keeps to those parts and never shares a row between two', () 
     ['answer', 'primary', 'supporting', 'supporting', 'interpretation', 'evidence'],
   );
   assert.equal(spec.cards[1].id, 'panel:valuation_range');
-  assert.equal(spec.cards[1].span.wide, 12);
+  /* Jan 2 2027, the owner's layout directive: cards share a row by what they hold,
+     in every part of the page (layout.js). The one that answers the question is never the narrow one. */
+  assert.ok(spec.cards[1].span.wide >= 7);
 });
 
 /* ── the trained candidate, which stays off ────────────────────────────── */

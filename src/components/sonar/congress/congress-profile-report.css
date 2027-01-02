@@ -26,66 +26,9 @@
   margin: 0;
 }
 
-/* ── rows ─────────────────────────────────────────────────────────────
-   Nov 21: the rows come from the exemplary layout (lib/sonar/exemplary/layouts). Every row
-   spans the canvas edge to edge; three-card rows share one column template, so the cards of
-   one row line up with the cards of the next. */
-.cpr .cpr-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-  min-width: 0;
-}
 .cpr .cpr-cell {
   display: flex;
   min-width: 0;
-}
-.cpr .cpr-cell > * {
-  flex: 1 1 auto;
-}
-@container cpr (min-width: 700px) {
-  .cpr .cpr-row.is-2,
-  .cpr .cpr-row.is-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cpr .cpr-row.is-3 > :first-child {
-    grid-column: 1 / -1;
-  }
-}
-@container cpr (min-width: 1080px) {
-  .cpr .cpr-row.is-3 {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.95fr);
-  }
-  .cpr .cpr-row.is-3 > :first-child {
-    grid-column: auto;
-  }
-  .cpr .cpr-row.is-2.is-triple {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.95fr);
-  }
-}
-
-/* Nov 22: stacked columns (two rows of three). Narrow, the columns dissolve and the cards
-   flow through the row grid as before; wide, each column stacks its cards, so a short card
-   lets the one beneath it rise. */
-.cpr .cpr-col {
-  display: contents;
-}
-@container cpr (min-width: 1080px) {
-  .cpr .cpr-row.is-stacked {
-    align-items: start;
-  }
-  .cpr .cpr-row.is-stacked > .cpr-col {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    min-width: 0;
-  }
-  .cpr .cpr-row.is-stacked > .cpr-col:first-child {
-    grid-column: auto;
-  }
-  .cpr .cpr-row.is-stacked.is-2 {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  }
 }
 
 /* ── cards ────────────────────────────────────────────────────────── */
@@ -94,9 +37,6 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  padding: 16px 18px;
-  border-radius: var(--radius-lg) !important;
-  background: var(--cpr-card);
 }
 .cpr .cpr-head {
   display: flex;
@@ -146,7 +86,6 @@
    its text. */
 .cpr .cpr-desk {
   gap: 8px;
-  padding: 18px;
 }
 .cpr .cpr-headline {
   min-width: 0;
@@ -532,42 +471,6 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.cpr .cpr-kpis {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 0;
-  margin: 0;
-  padding: 10px 0 0;
-  background: linear-gradient(var(--cpr-rule), var(--cpr-rule)) top / 100% 1px no-repeat;
-}
-@container cpr (min-width: 420px) {
-  .cpr .cpr-kpis {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-.cpr .cpr-kpi {
-  min-width: 0;
-  padding: 0 10px;
-}
-.cpr .cpr-kpi + .cpr-kpi {
-  background: linear-gradient(var(--cpr-rule), var(--cpr-rule)) left / 1px 100% no-repeat;
-}
-.cpr .cpr-kpi dt {
-  font-family: var(--cpr-mono);
-  font-size: 11px;
-  letter-spacing: var(--type-label-tracking);
-  text-transform: uppercase;
-  color: var(--cpr-faint);
-}
-.cpr .cpr-kpi dd {
-  margin: 2px 0 0;
-  font-family: var(--cpr-mono);
-  font-size: var(--type-body-size);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
 /* Open positions */
 .cpr .cpr-table {
   width: 100%;

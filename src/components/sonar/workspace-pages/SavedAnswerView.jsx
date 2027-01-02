@@ -6,6 +6,7 @@
  * else: the public share page renders its own plain view (SharedResearchView).
  */
 import { SonarAnswerFrame } from '../SonarAnswerFrame';
+import { KeyPoints } from '../KeyPoints';
 import { SonarDeskSummary } from '../SonarDeskSummary';
 import { researchMenu } from '../workspace-rail-helpers';
 import { summaryParas } from '@/lib/sonar/desk-summary';
@@ -37,7 +38,12 @@ export function sourceRowsFromSnapshot(sources) {
 export function SavedAnswerView({ snapshot, actions = null }) {
   const s = snapshot || {};
   const rows = sourceRowsFromSnapshot(s.sources);
-  const present = ['answer', ...(rows.length ? ['sources'] : [])];
+  const points = Array.isArray(s.takeaways) ? s.takeaways.filter(Boolean) : [];
+  const present = [
+    'answer',
+    ...(points.length > 1 ? ['findings'] : []),
+    ...(rows.length ? ['sources'] : []),
+  ];
   return (
     <SonarAnswerFrame
       present={present}
@@ -53,11 +59,15 @@ export function SavedAnswerView({ snapshot, actions = null }) {
           headline={s.headline || null}
           question={s.question || 'Saved research'}
           summary={summaryParas(s.summary)}
-          takeaways={s.takeaways || []}
           sources={rows.slice(0, 3)}
           sourceCount={rows.length}
         />
       </div>
+      {points.length > 1 ? (
+        <section id="sa-findings" className="srw-section">
+          <KeyPoints items={points} />
+        </section>
+      ) : null}
       {rows.length ? (
         <section id="sa-sources" className="srw-section" aria-labelledby="srw-src-h">
           <h2 id="srw-src-h" className="srw-section-title">

@@ -708,15 +708,10 @@
   font-size: var(--type-caption-size);
   font-weight: var(--weight-medium);
 }
-.sgeo-two,
-.sgeo-pair {
+.sgeo-two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 40px;
-}
-.sgeo-pair > .sar-block + .sar-block {
-  padding-left: 40px;
-  border-left: 1px solid var(--sxb-rule);
 }
 .sgeo-rank,
 .sgeo-facts,
@@ -880,12 +875,10 @@
 }
 @media (max-width: 1023px) {
   .sgeo-market,
-  .sgeo-two,
-  .sgeo-pair {
+  .sgeo-two {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sgeo-market-side,
-  .sgeo-pair > .sar-block + .sar-block {
+  .sgeo-market-side {
     padding-left: 0;
     border-left: 0;
   }
@@ -1178,9 +1171,6 @@
   color: var(--text-primary);
   font-weight: var(--weight-medium);
 }
-.sgeo-pair.sfx-pair--wide {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-}
 @media (max-width: 1023px) {
   .sfx-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1191,9 +1181,6 @@
   }
   .sfx-metric:nth-child(n + 3) {
     border-top: 1px solid var(--sxb-rule);
-  }
-  .sgeo-pair.sfx-pair--wide {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 639px) {
@@ -2822,15 +2809,6 @@
   border: 0;
 }
 
-/* Side-by-side pairs, 64px apart; the hairline between them is dropped. */
-.sar .sgeo-pair {
-  gap: 20px 64px;
-}
-.sar .sgeo-pair > .sar-block + .sar-block {
-  padding-left: 0;
-  border-left: 0;
-}
-
 /* The closing row: the session beside the follow-up box, 64px apart. */
 .sar .sar-closing.is-pair {
   gap: 20px 64px;
@@ -3378,31 +3356,6 @@
 }
 
 /* ══ Dec 14 2026: planner rows and the reusable analytical components (sind-) ═════════════ */
-.sar-row {
-  display: grid;
-  grid-template-columns: var(--sar-cols, repeat(2, minmax(0, 1fr)));
-  gap: 10px;
-  align-items: stretch;
-}
-.sar-row > .sar-block {
-  min-width: 0;
-  margin: 0;
-}
-@media (max-width: 1100px) {
-  .sar-row--3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .sar-row--3 > .sar-block:last-child {
-    grid-column: 1 / -1;
-  }
-}
-@media (max-width: 860px) {
-  .sar-row,
-  .sar-row--3 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .sind-tone--adverse {
   color: var(--warning);
 }
@@ -4220,4 +4173,19 @@ a.sind-km-card:focus-visible {
   font-size: 13px;
   line-height: 1.55;
   color: var(--sxb-body);
+}
+
+/* Jan 2 2027: the report on the shared grid (AnswerGrid.jsx), and its sources behind one line. */
+.sar-sources > summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.sar-sources > summary:hover {
+  color: var(--emerald-text);
+}
+.sar-sources > summary:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }

@@ -16,17 +16,18 @@
  *
  * The full evidence explorer, relationships and the methodology in full stay below, in a
  * disclosure the host renders (ResearchReport). Every row is packed edge to edge
- * (boardSpans), 12 columns wide, 6 at mid width, 1 on a phone (container queries).
+ * (AnswerGrid), 12 columns wide, 6 at mid width, 1 on a phone (container queries).
  *
  * Sonar card rule: no outlines and no borders; cards are a panel surface with a soft shadow.
  * Tokens only, mono for numbers, Bootstrap Icons. Data: src/lib/sonar/research-board.js.
  */
 
-import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useId, useMemo, useState } from 'react';
 import { VisuallyHidden } from '@/components/ds';
 import { EVIDENCE_CATEGORIES } from '@/lib/sonar/engine/domains';
-import { boardSpans } from '@/lib/sonar/country-board';
+import { AnswerGrid } from '@/components/sonar/AnswerGrid';
+import { AnswerFigures } from '@/components/sonar/AnswerFigures';
+import { KeyPoints } from '@/components/sonar/KeyPoints';
 import {
   rankingOf,
   rankingRows,
@@ -92,7 +93,14 @@ import { snapshotFromModel } from '@/lib/sonar/valuation/history';
 import { exploreValuationAction } from '@/lib/sonar/ping-board';
 import { anchorCells, canRender, sectionId } from '@/lib/sonar/answer-sections';
 import { composeDashboard, validateDashboardSpec } from '@/lib/sonar/dashboard/compose';
-import { inReadingOrder, pageRegions, regionId, regionsOf } from '@/lib/sonar/dashboard/skeleton';
+import {
+  bandsOf,
+  inReadingOrder,
+  pageRegions,
+  regionId,
+  regionsOf,
+} from '@/lib/sonar/dashboard/skeleton';
+import { componentHeight, componentSpan, findingsHeight } from '@/lib/sonar/dashboard/layout';
 import { LEADING_FIGURES, boardPanels } from '@/lib/sonar/presentation/board-panels';
 import { AnswerComponent } from '@/components/sonar/answer/AnswerParts';
 import { SonarCardBoundary } from '@/components/sonar/dashboard/SonarCardBoundary';
@@ -134,6 +142,10 @@ import '../sonar-white.css';
 
 /* Sonar 6.7 refinement: the price, volume and RSI chart loads only when a run carries a
    validated technical section and the composer selects it. */
+const SonarMarketContext = dynamic(() => import('@/components/sonar/SonarMarketContext'), {
+  ssr: false,
+  loading: () => null,
+});
 const TechnicalCard = dynamic(() => import('@/components/sonar/dashboard/TechnicalCard'));
 const PriceLevelsCard = dynamic(() => import('@/components/sonar/dashboard/PriceLevelsCard'));
 
@@ -183,12 +195,10 @@ function Executive({
   report,
   run,
   rank,
-  deepAction,
   onCite,
   meta = [],
   depth,
   sources,
-  market,
   actions = null,
   notices = [],
   /* Sonar 6.7 repair: a facts-first summary from the owning computation (screenDesk). Its
@@ -198,7 +208,6 @@ function Executive({
   const headline =
     desk?.headline || run?.headline || report?.headline || boardHeadline(report, rank);
   const summary = desk ? null : boardSummary(report, rank);
-  const bullets = desk ? [] : boardBullets(report, rank);
   const paras = desk ? desk.summary : summaryParas(run?.summary || report?.summary);
   /* An older run has no answeredAt: it was produced when it finished (start + duration). */
   const started = Date.parse(run?.researchMetadata?.startedAt || '');
@@ -246,7 +255,8 @@ function Executive({
       }
       headline={headline || null}
       question="Research answer"
-      summary={paras}
+      summary={paras.slice(0, 2)}
+      more={paras.slice(2)}
       body={
         paras.length ? null : summary ? (
           <p className="srb-lede">
@@ -268,18 +278,8 @@ function Executive({
           </p>
         ) : null
       }
-      footer={deepAction ? <div className="srb-exec-deep">{deepAction}</div> : null}
-      takeaways={
-        desk
-          ? desk.takeaways
-          : deskTakeaways(
-              run?.takeaways || report?.takeaways,
-              bullets.map((b) => b.text),
-            )
-      }
       sources={deskSourceRows(sources, 8)}
       sourceCount={sources.length}
-      market={market}
     />
   );
 }
@@ -402,21 +402,7 @@ function DotMap({ rows, label }) {
    bear on the question come here (informativeTiles): the confidence class, the checks and "one
    company screened" are about the run, and stand with the method. */
 function Kpis({ tiles }) {
-  return (
-    <SummaryMetrics label="Key measures" className="srb-figures">
-      {tiles.map((t) => (
-        <SummaryMetric
-          key={t.id}
-          label={t.label}
-          context={t.sub || null}
-          tone={metricTone(t)}
-          valueClassName="srb-figure-value"
-        >
-          {t.value}
-        </SummaryMetric>
-      ))}
-    </SummaryMetrics>
-  );
+  return <AnswerFigures tiles={tiles.map((t) => ({ ...t, tone: metricTone(t) }))} />;
 }
 
 /* ── 3a. key findings and evidence ────────────────────────────────────── */
@@ -447,26 +433,22 @@ function FindingFlags({ f, runId }) {
   );
 }
 
-function Findings({
-  report,
-  evidence,
-  runId,
-  onCite,
-  allCited = false,
-  title = 'Key findings and evidence',
-  rank = null,
-}) {
+/** The records the written answer cites, once each, in the order it cites them. */
+function citedRecords(report, evidence, rank) {
+  const out = new Map();
+  for (const f of [
+    report?.executiveConclusion,
+    ...boardFindings(report, rank),
+    ...(report?.analysis || []).filter((a) => a?.text),
+  ].filter(Boolean))
+    for (const e of citedEvidence(f, evidence)) if (!out.has(e.marker)) out.set(e.marker, e);
+  return [...out.values()];
+}
+
+function Findings({ report, runId, onCite, title = 'Key findings', rank = null }) {
   const id = useId();
   const findings = boardFindings(report, rank);
   const interp = (report?.analysis || []).filter((a) => a?.text);
-  const cited = [];
-  const seen = new Set();
-  for (const f of [report?.executiveConclusion, ...findings, ...interp].filter(Boolean))
-    for (const e of citedEvidence(f, evidence))
-      if (!seen.has(e.marker)) {
-        seen.add(e.marker);
-        cited.push(e);
-      }
   if (!findings.length && !interp.length) return null;
   return (
     <section className="srb-card" aria-labelledby={id}>
@@ -515,32 +497,6 @@ function Findings({
           <Cites markers={a.markers} onCite={onCite} />
         </p>
       ))}
-      {cited.length ? (
-        <div className="srb-support">
-          <h3 className="srb-minihead">Supporting evidence</h3>
-          <ul className="srb-support-list">
-            {/* Locked answers have no evidence explorer: every cited record is listed
-                here, and a citation lands on its row (evs-<marker>). */}
-            {(allCited ? cited : cited.slice(0, 4)).map((e) => (
-              <li key={e.marker} id={`evs-${e.marker}`} tabIndex={-1}>
-                <button
-                  type="button"
-                  className="srb-support-row"
-                  onClick={() => onCite?.(e.marker)}
-                >
-                  <span className="srb-support-marker">{e.marker}</span>
-                  <span className="srb-support-body">
-                    <span className="srb-support-title">{e.title}</span>
-                    <span className="srb-support-text">{e.text}</span>
-                  </span>
-                  <i className="bi bi-box-arrow-up-right" aria-hidden="true" />
-                  <VisuallyHidden>Open record {e.marker} in the full evidence</VisuallyHidden>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -892,10 +848,6 @@ function chartNode(item, { Fallback = null, onAsk = null, now = null } = {}) {
   ) : null;
 }
 
-/* A span written to the grid never exceeds that grid's column count (12 wide, 6 mid): a
-   larger span creates implicit columns and collapses the others. */
-const clampSpan = (v, max) => (Number.isInteger(v) && v > 0 ? Math.min(v, max) : undefined);
-
 /* Sonar 6.7: board cell id -> dashboard card type (lib/sonar/dashboard/cards.js). */
 const CARD_TYPE_OF = {
   exec: 'desk_summary',
@@ -1053,7 +1005,7 @@ function Limits({ lines, limitations, confidence = null, audit = null }) {
    and publishers the answer used (the registry the Desk Summary lists and counts); records
    are the retrieved evidence items behind them, grouped by kind; citations are the records
    the written answer points to. The pills count records, and say so. */
-function SourcesStrip({ groups, onPick, sourceCount = 0, cited = 0 }) {
+function SourcesStrip({ groups, onPick, sourceCount = 0, cited = 0, rows = [], onCite = null }) {
   const id = useId();
   if (!groups.length) return null;
   const records = groups.reduce((n, g) => n + (g.count || 0), 0);
@@ -1094,6 +1046,25 @@ function SourcesStrip({ groups, onPick, sourceCount = 0, cited = 0 }) {
           </li>
         ))}
       </ul>
+      {/* What the answer rests on, apart from everything that was retrieved. A citation opens the list on its row
+          (evs-<marker>); nothing else on the page repeats it. */}
+      {rows.length ? (
+        <details className="srb-cited" id="srb-cited">
+          <summary>Records cited in the answer ({rows.length})</summary>
+          <ul className="srb-cited-list">
+            {rows.map((e) => (
+              <li key={e.marker} id={`evs-${e.marker}`} tabIndex={-1}>
+                <button type="button" className="srb-cited-row" onClick={() => onCite?.(e.marker)}>
+                  <span className="srb-support-marker">{e.marker}</span>
+                  <span className="srb-cited-title">{e.title}</span>
+                  <span className="srb-cited-text">{e.text}</span>
+                  <VisuallyHidden>Open record {e.marker} in the full evidence</VisuallyHidden>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </section>
   );
 }
@@ -1382,12 +1353,10 @@ export default function ResearchBoard({
           report={report}
           run={run}
           rank={rank}
-          deepAction={deepAction}
           onCite={onCite}
           meta={meta}
           depth={state.plan?.spec?.depth}
           sources={allResources}
-          market={market}
           actions={saveActions}
           notices={govCoverage ? [govCoverage, ...(state.notices || [])] : state.notices || []}
           desk={desk}
@@ -1426,16 +1395,7 @@ export default function ResearchBoard({
           section: 'findings',
           span: 7,
           min: 6,
-          node: (
-            <Findings
-              report={report}
-              evidence={evidence}
-              runId={runId}
-              onCite={onCite}
-              allCited={!unlocked}
-              rank={rank}
-            />
-          ),
+          node: <Findings report={report} runId={runId} onCite={onCite} rank={rank} />,
         }
       : null,
     people.length
@@ -1493,6 +1453,8 @@ export default function ResearchBoard({
               onPick={onPickCategory}
               sourceCount={allResources.length}
               cited={citedCount}
+              rows={citedRecords(report, evidence, rank)}
+              onCite={onCite}
             />
           ),
         }
@@ -1510,6 +1472,16 @@ export default function ResearchBoard({
         }
       : null,
   ].filter(Boolean);
+  /* What the writer found beyond the summary, when no finding card says it. */
+  const points =
+    (report?.keyFindings || []).length || (report?.analysis || []).length
+      ? []
+      : desk
+        ? desk.takeaways || []
+        : deskTakeaways(
+            run?.takeaways || report?.takeaways,
+            boardBullets(report, rank).map((b) => b.text),
+          );
   const replaced = new Set(['exec', 'snapshot', 'kpis', 'charts']);
   const baseCells = (
     activity
@@ -1524,11 +1496,9 @@ export default function ResearchBoard({
                     node: (
                       <Findings
                         report={report}
-                        evidence={evidence}
                         runId={runId}
                         onCite={onCite}
-                        allCited={!unlocked}
-                        title="Analyst findings and evidence"
+                        title="Analyst findings"
                         rank={rank}
                       />
                     ),
@@ -1655,10 +1625,9 @@ export default function ResearchBoard({
         type: 'answer_panel',
         title: c.title || null,
         leads: /^(?:valuation|shock)_/.test(c.id) || c.id === 'forward_assumptions',
-        /* A table with many columns needs the row. */
-        ...((c.type === 'matrix' && c.columns.length > 4) || c.type === 'lines'
-          ? { span: { wide: 12, min: 8, mid: 6 } }
-          : {}),
+        estHeight: componentHeight(c).h,
+        flow: componentHeight(c).flow,
+        span: componentSpan(c),
       },
     }));
   const composedPool = activity
@@ -1679,6 +1648,32 @@ export default function ResearchBoard({
         ...partCells,
         techCell,
         ...panelCells,
+        /* The shares against their benchmark, when no price chart of this answer shows them. */
+        market && !techCell
+          ? {
+              id: 'market',
+              section: 'charts',
+              span: 6,
+              min: 4,
+              node: <SonarMarketContext symbol={market.symbol} benchmark={market.benchmark} />,
+              candidate: {
+                type: 'answer_panel',
+                title: 'Market context',
+                leads: false,
+                estHeight: 300,
+              },
+            }
+          : null,
+        points.length
+          ? {
+              id: 'points',
+              section: 'findings',
+              span: 12,
+              min: 4,
+              node: <KeyPoints items={points} />,
+              candidate: { type: 'findings', estHeight: 50 + 34 * points.length },
+            }
+          : null,
         ...chartItems.map((item) => ({
           id: `chart:${item.id}`,
           section: 'charts',
@@ -1752,6 +1747,9 @@ export default function ResearchBoard({
           type: c.candidate?.type || CARD_TYPE_OF[c.id] || 'unregistered',
           ...(c.id === 'snapshot' && rank ? { sourceVisId: rank.id || null } : {}),
           ...(c.id === 'kpis' ? { tiles: kpis.length } : {}),
+          ...(c.id === 'findings'
+            ? { estHeight: findingsHeight(boardFindings(report, rank)) }
+            : {}),
           ...(c.candidate || {}),
         })),
       })
@@ -1783,9 +1781,8 @@ export default function ResearchBoard({
           ),
           title: card.title,
           layout: card.layout,
-          rowSpan: card.rowSpan || 1,
-          natural: Boolean(card.natural),
           region: card.region,
+          ...card.fit,
         };
       })
     : withRegions(legacyCells);
@@ -1824,16 +1821,20 @@ export default function ResearchBoard({
     if (at >= 0) cells.splice(at, 0, cell);
     else cells.push(cell);
   }
-  const spans = useComposed
-    ? new Map([
-        ...dashSpec.cards.map((card) => [card.id, { wide: card.span.wide, mid: card.span.mid }]),
-        /* The mid grid has 6 columns: a full-width mid cell is 6, never 12 (a 12 there adds
-           six implicit columns that squeeze the Desk Summary to nothing). */
-        ...(contextCells.length ? [['additional-context', { wide: 12, mid: 6 }]] : []),
-      ])
-    : new Map(
-        pageRegions({ cells }).flatMap((r) => (r.cells.length ? [...boardSpans(r.cells)] : [])),
-      );
+  const places = useComposed
+    ? [
+        ...dashSpec.cards.map((card) => ({
+          id: card.id,
+          span: card.span.wide,
+          mid: card.span.mid,
+          row: card.row,
+          stack: card.stack,
+        })),
+        ...(contextCells.length
+          ? [{ id: 'additional-context', span: 12, mid: 6, stack: null }]
+          : []),
+      ]
+    : null;
   const anchors = anchorCells(cells);
   /* P1 (Nov 30 2026): a screen's own quartet (matches, the median of each condition, the
      comparable filers) replaces the generic one; built from the screen record only. */
@@ -1942,9 +1943,43 @@ export default function ResearchBoard({
   };
   const subnav = useComposed ? subNavFor(cells, dashSpec, anchors) : [];
   const followup = Boolean(
-    (suggestions.length && (onRun || onAskFollowUp)) || (onAskFollowUp && run),
+    (suggestions.length && (onRun || onAskFollowUp)) || (onAskFollowUp && run) || deepAction,
   );
   const regions = pageRegions({ cells, metrics: quartet.length > 0, followup });
+  /* One grid for the answer, one for the analysis and what it means, one for the evidence. */
+  const partOf = new Map(regions.map((r) => [r.id, r]));
+  const byRegion = new Map(cells.map((c) => [c.id, c.region]));
+  const bands = [];
+  for (const group of bandsOf(cells, byRegion)) {
+    const parts = [...new Set(group.map((c) => c.region))]
+      .map((id) => partOf.get(id))
+      .filter(Boolean);
+    const seen = new Set([parts[0]?.id]);
+    bands.push({
+      id: parts[0].id,
+      parts,
+      cells: group.map((c) => ({
+        ...c,
+        h: c.h ?? c.candidate?.estHeight ?? 300,
+        flow: c.flow ?? c.candidate?.flow ?? 0,
+        className: `srb-cell--${c.id.replace(/[^a-z0-9_-]/gi, '-')}`,
+        cellId:
+          anchors.get(c.id) ||
+          (subnav.some((n) => n.cardId === c.id)
+            ? `sa-card-${c.id.replace(/[^a-z0-9_-]/gi, '-')}`
+            : undefined),
+        /* The link to a later part of the same grid lands on its first card. */
+        anchor: !seen.has(c.region) && seen.add(c.region) ? regionId(c.region) : null,
+        data: { 'data-layout': c.layout || undefined, 'data-part': c.region },
+      })),
+    });
+  }
+  if (partOf.has('metrics') && !bands.some((b) => b.id === 'metrics'))
+    bands.splice(bands[0]?.id === 'answer' ? 1 : 0, 0, {
+      id: 'metrics',
+      parts: [partOf.get('metrics')],
+      cells: [],
+    });
   const coverage = dashSpec
     ? compositionCoverage({
         question: runQuestion,
@@ -2010,56 +2045,29 @@ export default function ResearchBoard({
                 </button>
               </p>
             ) : null}
-            {regions
-              .filter((r) => r.id !== 'followup')
-              .map((r) => (
-                <section
-                  key={r.id}
-                  id={r.anchor}
-                  className="srb-region"
-                  data-region={r.id}
-                  aria-label={r.label}
-                >
-                  {['answer', 'metrics'].includes(r.id) ? null : (
-                    <p className="srb-region-h" aria-hidden="true">
-                      {r.label}
-                    </p>
-                  )}
-                  {r.id === 'metrics' ? (
-                    <div className="srb-kpi-row" id={sectionId('metrics')}>
-                      <Kpis tiles={quartet} />
-                    </div>
-                  ) : null}
-                  {r.cells.length ? (
-                    <div className="srb-grid">
-                      {r.cells.map((c) => (
-                        <div
-                          key={c.id}
-                          id={
-                            anchors.get(c.id) ||
-                            (subnav.some((n) => n.cardId === c.id)
-                              ? `sa-card-${c.id.replace(/[^a-z0-9_-]/gi, '-')}`
-                              : undefined)
-                          }
-                          data-card={c.id}
-                          className={`srb-cell srb-cell--${c.id.replace(/[^a-z0-9_-]/gi, '-')}`}
-                          data-layout={c.layout || undefined}
-                          data-rows={c.rowSpan > 1 ? c.rowSpan : undefined}
-                          data-natural={c.natural ? 'true' : undefined}
-                          style={{
-                            '--srb-span': clampSpan(spans.get(c.id)?.wide, 12),
-                            '--srb-span-mid': clampSpan(spans.get(c.id)?.mid, 6),
-                          }}
-                        >
-                          <SonarCardBoundary cardId={c.id} title={c.title}>
-                            {c.node}
-                          </SonarCardBoundary>
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                </section>
-              ))}
+            {bands.map((b) => (
+              <section
+                key={b.id}
+                id={regionId(b.parts[0].id)}
+                className="srb-region"
+                data-region={b.id}
+                aria-label={b.parts.map((r) => r.label).join(', ')}
+              >
+                {b.id === 'metrics' ? (
+                  <div className="srb-kpi-row" id={sectionId('metrics')}>
+                    <Kpis tiles={quartet} />
+                  </div>
+                ) : null}
+                {b.cells.length ? (
+                  <AnswerGrid
+                    places={places}
+                    cellClass="srb-cell"
+                    Wrap={SonarCardBoundary}
+                    cells={b.cells}
+                  />
+                ) : null}
+              </section>
+            ))}
           </WorkbenchProvider>
           {supporting ? (
             <section className="srb-support" id="sa-risks-summary" aria-label={supportingTitle}>
@@ -2105,6 +2113,8 @@ export default function ResearchBoard({
               id={regionId('followup')}
               aria-label="Follow-up"
             >
+              {/* More depth is offered after the answer, never between the conclusion and its chart. */}
+              {deepAction ? <div className="srb-exec-deep">{deepAction}</div> : null}
               {suggestions.length && (onRun || onAskFollowUp) ? (
                 <section className="srb-card srb-suggest" aria-labelledby="srb-suggest-h">
                   <h2 id="srb-suggest-h" className="srb-eyebrow-h role-explore">

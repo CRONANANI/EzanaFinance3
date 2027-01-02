@@ -57,7 +57,11 @@ test('board children carry no margins that would compound the gap', () => {
   );
   /* Dec 31 2026: a Sonar board uses the app's rhythm, 40px between rows and 24px side by side. */
   const white = read('src/components/sonar/sonar-white.css');
-  assert.match(white, /--sonar-row-gap: 40px;\s*--sonar-col-gap: 24px;/);
+  /* Jan 2 2027: the values are in the one shell every answer uses. */
+  assert.match(
+    read('src/components/sonar/sonar-shell.css'),
+    /--sonar-row-gap: 40px;\s*--sonar-col-gap: 24px;/,
+  );
   assert.match(white, /--sonar-research-card-gap: var\(--sonar-col-gap\);/);
   assert.match(BOARD, /\.srb \.srb-cell \{\s*gap: var\(--sonar-research-card-gap, 10px\);/);
 });
@@ -149,8 +153,8 @@ test('Desk Summary is full width: no evidence column; evidence opens from the fo
   const at = (s) => DESK.indexOf(s);
   assert.ok(at('className="sds-head"') < at('className="sds-actions"'));
   assert.ok(at('className="sds-actions"') < at('className="sds-main"'));
-  assert.ok(at('className="sds-main"') < at('<Takeaways'));
-  assert.ok(at('<Takeaways') < at('className="sds-foot"'));
+  /* Jan 2 2027: the takeaways are a card beside the charts (KeyPoints.jsx). */
+  assert.ok(at('className="sds-main"') < at('className="sds-foot"'));
   assert.ok(at('className="sds-foot"') < at('className="sds-evpanel"'));
   assert.equal(
     (DESK.match(/<SourceList /g) || []).length,

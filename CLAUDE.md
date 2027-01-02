@@ -162,6 +162,10 @@ Sonar responses must be designed as adaptive financial intelligence interfaces r
 
 ## Every answer has one shape, and a valuation is worked out (permanent, January 1, 2027)
 
+- **One page for every answer, whatever it is about** (January 2, 2027; `docs/EZANA_DESIGN_SYSTEM.md`, section 17): margins, width
+  and rhythm come from `src/components/sonar/sonar-shell.css`, rows from `AnswerGrid.jsx` and `packRows`. No answer type, company
+  or person gets a container, a `max-width`, side padding, a grid or a row plan of its own. No column is left empty and no space
+  is held for what is not there. A change here runs `npm run test:sonar-answer-shell`.
 - **One order on every full page:** desk summary, key figures, primary analysis, supporting analysis, interpretation and risks,
   evidence and methodology, follow-up (`src/lib/sonar/dashboard/skeleton.js`). Charts come before the prose that explains them. A
   part with nothing in it is left out with its heading and its link. The list beside an answer is built from what is on the page.

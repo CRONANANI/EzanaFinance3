@@ -20,7 +20,7 @@
  *   7. What could happen next | What to monitor and the bottom line
  *   8. Data not available, one strip; then the sources line
  *
- * Every row is packed edge to edge (boardSpans -> packDetailRows): a missing section never
+ * Every row is packed edge to edge (AnswerGrid.jsx): a missing section never
  * leaves a gap or a lone narrow column. 12 columns wide, 6 at mid width, 1 on a phone, keyed
  * off the board's own width (container queries).
  *
@@ -55,7 +55,6 @@ import {
   sparkGeometry,
   datasetEvidence,
   sourceCoverage,
-  boardSpans,
   chartSpans,
   pingResources,
 } from '@/lib/sonar/country-board';
@@ -79,6 +78,8 @@ import { useSavedRelated } from '@/components/sonar/useSavedRelated';
 import { deskFields } from '@/lib/sonar/saved';
 import { nextSteps, followUpContext } from '@/lib/sonar/workspace';
 import { inReadingOrder } from '@/lib/sonar/dashboard/skeleton';
+import { KeyPoints } from '@/components/sonar/KeyPoints';
+import { AnswerGrid } from '@/components/sonar/AnswerGrid';
 import { anchorCells, canRender } from '@/lib/sonar/answer-sections';
 import './country-intel.css';
 import './sonar-country-board.css';
@@ -125,18 +126,11 @@ function Spark({ tile }) {
 /* Nov 13 (research workspace): the shared Desk Summary. A new answer carries its own
    headline, summary, takeaways and related questions; an older cached one keeps the board's
    reading (boardHeadline, boardAnswer and its drivers as the takeaways). */
-function ExecutiveAnswer({ live, intel, deepAction, notice, saveable = false }) {
+function ExecutiveAnswer({ live, intel, notice, saveable = false }) {
   const headline = live?.headline || boardHeadline({ intel, query: live?.rawQuery || live?.query });
   const a = boardAnswer(intel);
   const summary = summaryParas(live?.summary);
   const sources = pingResources(live, { max: Infinity });
-  const toCharts = () => {
-    const el = typeof document !== 'undefined' ? document.getElementById(CHARTS_ID) : null;
-    if (!el) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-    el.focus({ preventScroll: true });
-  };
   const takeaways = deskTakeaways(
     live?.takeaways,
     a.bullets.map((b) =>
@@ -191,16 +185,6 @@ function ExecutiveAnswer({ live, intel, deepAction, notice, saveable = false }) 
           </details>
         ) : null
       }
-      footer={
-        <div className="snr-bd-actions">
-          {deepAction}
-          <button type="button" className="snr-bd-link" onClick={toCharts}>
-            <i className="bi bi-stack" aria-hidden="true" />
-            See full dossier
-          </button>
-        </div>
-      }
-      takeaways={takeaways}
       sources={deskSourceRows(sources, 8)}
       sourceCount={sources.length}
     />
@@ -553,7 +537,10 @@ export function SonarCountryBoard({
     extraObs.current?.disconnect();
     extraObs.current = null;
     if (!node) return;
-    const check = () => setExtraFilled(node.childElementCount > 0);
+    /* Once filled it stays on the page: taking it back out would load it again. */
+    const check = () => {
+      if (node.childElementCount > 0) setExtraFilled(true);
+    };
     check();
     if (typeof MutationObserver === 'undefined') return;
     extraObs.current = new MutationObserver(check);
@@ -576,6 +563,14 @@ export function SonarCountryBoard({
     missing,
   });
 
+  /* The brief's own points, where no computed finding is shown. */
+  const points = deskTakeaways(
+    live?.takeaways,
+    boardAnswer(intel).bullets.map((b) =>
+      b.title ? `${b.title.replace(/[.:]\s*$/, '')}: ${b.text}` : String(b.text || ''),
+    ),
+  );
+
   /* Reading order; each cell's preferred and narrowest width in 12ths. */
   const cells = inReadingOrder(
     [
@@ -585,47 +580,76 @@ export function SonarCountryBoard({
         section: 'answer',
         span: 12,
         min: 12,
-        node: (
-          <ExecutiveAnswer
-            live={live}
-            intel={intel}
-            deepAction={deepAction}
-            notice={notice}
-            saveable
-          />
-        ),
+        node: <ExecutiveAnswer live={live} intel={intel} notice={notice} saveable />,
       },
-      { id: 'intel', section: 'answer', span: 5, min: 5, node: <IntelHead dossier={dossier} /> },
+      {
+        id: 'intel',
+        section: 'answer',
+        span: 7,
+        min: 5,
+        h: 300,
+        node: <IntelHead dossier={dossier} />,
+      },
       (intel.rows || []).length
         ? {
             id: 'breakdown',
             section: 'metrics',
-            span: 6,
-            min: 5,
+            span: 5,
+            min: 4,
+            h: 100 + 42 * intel.rows.length,
             node: <Breakdown intel={intel} />,
           }
         : null,
       sourceCoverage(live).length
-        ? { id: 'coverage', section: 'sources', span: 6, min: 5, node: <Coverage live={live} /> }
+        ? {
+            id: 'coverage',
+            section: 'sources',
+            span: 6,
+            min: 4,
+            h: 190,
+            flow: 0.5,
+            node: <Coverage live={live} />,
+          }
         : null,
       findings.length
         ? {
             id: 'keyfindings',
             section: 'findings',
             span: 12,
-            min: 12,
+            min: 6,
+            h: 60 + 120 * findings.length,
+            flow: 0.7,
             node: <KeyFindings findings={findings} />,
           }
-        : null,
+        : points.length > 1
+          ? {
+              id: 'points',
+              section: 'findings',
+              span: 12,
+              min: 4,
+              h: 50 + 34 * points.length,
+              flow: 0.7,
+              node: <KeyPoints items={points} />,
+            }
+          : null,
       datasetEvidence(live).length
-        ? { id: 'evidence', section: 'findings', span: 7, min: 6, node: <Evidence live={live} /> }
+        ? {
+            id: 'evidence',
+            section: 'findings',
+            span: 8,
+            min: 6,
+            h: 60 + 64 * datasetEvidence(live).length,
+            flow: 0.4,
+            node: <Evidence live={live} />,
+          }
         : null,
       news || extra
         ? {
             id: 'news',
             section: 'sources',
-            span: 5,
+            span: 6,
             min: 4,
+            h: !news && !extraFilled ? 0 : 320,
             hidden: !news && !extraFilled,
             node: (
               <div className="snr-bd-stack">
@@ -764,7 +788,6 @@ export function SonarCountryBoard({
       .filter((c) => canRender(c.section, Boolean(access?.unlocked))),
   );
 
-  const spans = boardSpans(cells.filter((c) => !c.hidden));
   const anchors = anchorCells(cells.filter((c) => !c.hidden));
   const present = [...new Set(cells.filter((c) => !c.hidden).map((c) => c.section))];
   const steps = runnableSteps(
@@ -806,19 +829,14 @@ export function SonarCountryBoard({
         role="region"
         aria-label={`${intel.place || dossier.name}: country answer`}
       >
-        <div className="snr-bd-grid">
-          {cells.map((c) => (
-            <div
-              key={c.id}
-              id={anchors.get(c.id)}
-              className={`snr-bd-cell snr-bd-cell--${c.id}`}
-              hidden={c.hidden || undefined}
-              style={{ '--bd-span': spans.get(c.id)?.wide, '--bd-span-mid': spans.get(c.id)?.mid }}
-            >
-              {c.node}
-            </div>
-          ))}
-        </div>
+        <AnswerGrid
+          cells={cells.map((c) => ({
+            ...c,
+            cellId: anchors.get(c.id),
+            className: `snr-bd-cell snr-bd-cell--${c.id}`,
+          }))}
+        />
+        {deepAction ? <div className="snr-bd-actions">{deepAction}</div> : null}
         {sources.length ? <p className="snr-bd-sources">Sources: {sources.join('; ')}.</p> : null}
         {onFollowUp ? (
           <SonarFollowUp

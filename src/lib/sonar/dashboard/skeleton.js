@@ -81,6 +81,26 @@ export function inReadingOrder(cards) {
     .map((x) => x.c);
 }
 
+/* Parts packed on one grid. The chart, what supports it and what it means are read together. */
+const TOGETHER = new Set(['primary', 'supporting', 'interpretation']);
+/**
+ * Cards cut into the grids they are packed on, in reading order.
+ * @param {{ id }[]} cards
+ * @param {Map<string, string>} regions  regionsOf()
+ */
+export function bandsOf(cards, regions = regionsOf(cards)) {
+  const out = [];
+  let of = null;
+  for (const c of cards) {
+    const r = regions.get(c.id);
+    const band = TOGETHER.has(r) ? 'analysis' : r;
+    if (band !== of) out.push([]);
+    of = band;
+    out.at(-1).push(c);
+  }
+  return out;
+}
+
 /**
  * The parts of a page that have something in them.
  * @param {{ cells: { id, region }[], metrics?: boolean, followup?: boolean }} page

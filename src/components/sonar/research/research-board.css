@@ -45,50 +45,6 @@
   margin: 0;
 }
 
-/* ── grid ─────────────────────────────────────────────────────────────── */
-
-.srb .srb-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sonar-gap, 16px);
-  align-items: stretch;
-}
-.srb .srb-cell {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.srb .srb-cell > * {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-@container srb (min-width: 680px) {
-  .srb .srb-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .srb .srb-cell {
-    grid-column: span var(--srb-span-mid, 6);
-  }
-}
-@container srb (min-width: 1080px) {
-  .srb .srb-grid {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-  }
-  .srb .srb-cell {
-    grid-column: span var(--srb-span, 12);
-  }
-  /* Sonar 6.7 refinement (layout.js packBento): a tall card spans two rows with two short
-     cards stacked beside it (DOM order is the reading order); a card much shorter than its
-     row keeps its natural height instead of stretching into an empty panel. Wide grid only:
-     the 6-column and single-column layouts keep plain rows. */
-  .srb .srb-cell[data-rows='2'] {
-    grid-row: span 2;
-  }
-  .srb .srb-cell[data-natural='true'] {
-    align-self: start;
-  }
-}
-
 /* ── cards ────────────────────────────────────────────────────────────── */
 
 .srb .srb-card {
@@ -675,31 +631,59 @@
   text-transform: uppercase;
   color: var(--text-muted) !important;
 }
-.srb .srb-support-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
+/* The records an answer cites, once each, behind one line (SourcesStrip). */
+.srb .srb-cited > summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.srb .srb-cited > summary:hover {
+  color: var(--emerald-text);
+}
+.srb .srb-cited > summary:focus-visible,
+.srb .srb-cited-row:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.srb .srb-cited-list {
+  display: grid;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
-.srb .srb-support-row {
+.srb .srb-cited-list > li + li {
+  background: linear-gradient(var(--sonar-border-subtle), var(--sonar-border-subtle)) top / 100% 1px
+    no-repeat;
+}
+.srb .srb-cited-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 2fr);
+  gap: 4px 16px;
+  align-items: baseline;
   width: 100%;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 10px 0;
   border: 0;
-  border-radius: var(--radius-md);
-  background: var(--srb-row);
+  background: none;
   font: inherit;
   text-align: left;
   color: inherit;
   cursor: pointer;
 }
-.srb .srb-support-row:hover {
-  background: color-mix(in srgb, var(--emerald) 10%, var(--srb-row));
+.srb .srb-cited-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.srb .srb-cited-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
 }
 .srb .srb-support-marker {
   padding: 2px 6px;
@@ -709,25 +693,13 @@
   font-size: var(--type-micro-size);
   color: var(--srb-accent);
 }
-.srb .srb-support-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.srb .srb-support-title {
-  font-size: var(--type-caption-size);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-.srb .srb-support-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: var(--type-micro-size);
-  line-height: 1.5;
-  color: var(--text-muted);
+@container srb (max-width: 680px) {
+  .srb .srb-cited-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .srb .srb-cited-text {
+    grid-column: 2;
+  }
 }
 
 /* ── 3b. team and methodology ─────────────────────────────────────────── */
@@ -1110,8 +1082,7 @@
   background: color-mix(in srgb, var(--emerald) 14%, var(--srb-row));
 }
 .srb .srb-pill:focus-visible,
-.srb .srb-textbtn:focus-visible,
-.srb .srb-support-row:focus-visible {
+.srb .srb-textbtn:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }

@@ -21,37 +21,36 @@ export const VALUATION_PARTS = {
   /* Nov 29 2026 (universal dashboard repair): the approved DCF layout's primitives. Rows at
      the wide container: cash flow 8 + editor 4; capex 6 + sensitivity 6; scenarios 4 +
      bridge 4 + terminal value 4. All read the one WorkbenchProvider state. */
-  /* Sonar 6.7 final (benchmark 03): the cash-flow chart is the dominant, full-width lead;
-     the assumptions become the full-width inputs row (no stranded third-width card). */
+  /* Jan 2 2027: the assumptions stand beside the cash flow they drive. Full width left half of each row empty. */
   valuation_cashflow: {
     parts: ['cashflow'],
     label: 'Historical and forecast cash flow',
-    span: { wide: 12, min: 8, mid: 6 },
-    h: 330,
+    span: { wide: 8, min: 7, mid: 6 },
+    h: 390,
   },
   valuation_editor: {
     parts: ['editor'],
     label: 'Valuation assumptions',
-    span: { wide: 12, min: 8, mid: 6 },
-    h: 330,
+    span: { wide: 5, min: 4, mid: 6 },
+    h: 425,
   },
   valuation_scenario_tiles: {
     parts: ['scenario_tiles'],
     label: 'Valuation scenarios',
-    span: { wide: 4, min: 4, mid: 6 },
-    h: 230,
+    span: { wide: 6, min: 4, mid: 6 },
+    h: 140,
   },
   valuation_bridge: {
     parts: ['bridge'],
     label: 'Valuation bridge',
     span: { wide: 4, min: 4, mid: 6 },
-    h: 230,
+    h: 185,
   },
   valuation_terminal: {
     parts: ['terminal'],
     label: 'Terminal value',
     span: { wide: 4, min: 4, mid: 6 },
-    h: 230,
+    h: 170,
   },
   /* Nov 29 repair: the four headline figures of the one model, as a compact row (value per
      share, the verified market comparison or why it is withheld, WACC, terminal share). */
@@ -68,7 +67,7 @@ export const VALUATION_PARTS = {
     label: 'Capex and capex intensity',
     /* Six twelfths: it pairs with the six-twelfths capex sensitivity grid on one row. */
     span: { wide: 6, min: 6, mid: 6 },
-    h: 330,
+    h: 400,
   },
   valuation_summary: {
     parts: ['summary'],
@@ -94,13 +93,13 @@ export const VALUATION_PARTS = {
     label: 'Sensitivity matrix',
     /* Five value columns and the axis: at least seven twelfths, never a clipped half. */
     span: { wide: 7, min: 7, mid: 6 },
-    h: 380,
+    h: 340,
   },
   valuation_drivers: {
     parts: ['drivers'],
     label: 'Valuation drivers',
     span: { wide: 5, min: 5, mid: 6 },
-    h: 420,
+    h: 440,
   },
   valuation_assumptions: {
     /* The assumption editor and the model's integrity record (status, applicability,

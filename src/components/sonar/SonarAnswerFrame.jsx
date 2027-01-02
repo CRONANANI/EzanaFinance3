@@ -34,6 +34,7 @@ import './sonar-tokens.css';
 import './sonar-card-colors.css';
 import './sonar-answer-frame.css';
 import './sonar-white.css';
+import './sonar-shell.css';
 
 /* The Research menu when a host passes none: this answer. The history, saved research and
    library links are added by the host once those pages exist (see SonarResearchLinks). */

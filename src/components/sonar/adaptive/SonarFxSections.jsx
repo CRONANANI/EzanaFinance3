@@ -145,12 +145,12 @@ function CountryFxRiskCard({ s, Cites, sources }) {
               <span className="sfx-metric-value">{k.value}</span>
               <Spark values={k.spark} />
             </dd>
-            {k.delta ? (
-              <dd className={`sfx-metric-delta sfx-tone--${k.tone}`}>{k.delta}</dd>
-            ) : null}
+            {k.delta ? <dd className={`sfx-metric-delta sfx-tone--${k.tone}`}>{k.delta}</dd> : null}
             <dd className="sfx-metric-meta">
               {k.period}
-              {FRESH[k.freshness] ? <span className="sfx-aged"> · {FRESH[k.freshness]}</span> : null}
+              {FRESH[k.freshness] ? (
+                <span className="sfx-aged"> · {FRESH[k.freshness]}</span>
+              ) : null}
               <Cites ids={k.cites} sources={sources} />
             </dd>
           </div>
@@ -349,7 +349,11 @@ function sliceRange(points, range) {
   const last = dateOf(points[points.length - 1].x);
   if (!last) return points;
   const from = new Date(
-    Date.UTC(last.getUTCFullYear(), last.getUTCMonth() - (RANGE_MONTHS[range] || 12), last.getUTCDate()),
+    Date.UTC(
+      last.getUTCFullYear(),
+      last.getUTCMonth() - (RANGE_MONTHS[range] || 12),
+      last.getUTCDate(),
+    ),
   );
   const win = points.filter((p) => {
     const d = dateOf(p.x);
@@ -412,7 +416,13 @@ export function FxCharts({ s, Cites, sources }) {
       <Eyebrow icon="bi-bar-chart-line">{s.eyebrow}</Eyebrow>
       <div className={`sfx-panels sfx-panels--${s.panels.length}`}>
         {s.panels.map((p) => (
-          <ResearchChartPanel key={p.id} p={p} Cites={Cites} sources={sources} syncId="sfx-charts" />
+          <ResearchChartPanel
+            key={p.id}
+            p={p}
+            Cites={Cites}
+            sources={sources}
+            syncId="sfx-charts"
+          />
         ))}
       </div>
     </>
@@ -459,7 +469,9 @@ export function PressureTransmissionFlow({ s }) {
                       : FLOW_KIND[n.kind]}
                   </span>
                   {n.feeds?.length ? (
-                    <span className="sxb-sr">Leads to {n.feeds.filter(Boolean).join(' and ')}.</span>
+                    <span className="sxb-sr">
+                      Leads to {n.feeds.filter(Boolean).join(' and ')}.
+                    </span>
                   ) : null}
                 </li>
               ))}
@@ -624,7 +636,9 @@ export function FxRiskScope({ s }) {
       <h3 className="sfx-subhead">Missing from the evidence</h3>
       <p className="sfx-missing">{s.missing.join(' · ')}.</p>
       {s.alsoMissing?.length ? (
-        <p className="sfx-caption">Also not available for this country: {s.alsoMissing.join('; ')}.</p>
+        <p className="sfx-caption">
+          Also not available for this country: {s.alsoMissing.join('; ')}.
+        </p>
       ) : null}
     </>
   );
@@ -672,9 +686,4 @@ export function FxConclusion({ s }) {
       <strong>Research conclusion:</strong> {s.text}
     </p>
   );
-}
-
-/** Two sections side by side, the first wider when `wide` is set. */
-export function FxPair({ children, wide = false }) {
-  return <div className={`sgeo-pair${wide ? ' sfx-pair--wide' : ''}`}>{children}</div>;
 }

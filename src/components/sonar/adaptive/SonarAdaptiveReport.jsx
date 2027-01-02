@@ -30,7 +30,6 @@ import {
   Transmission,
   UsImpact,
   GoldMarkets,
-  GeoPair,
   ScenarioTable,
   EventTimeline,
 } from './SonarGeoSections';
@@ -56,7 +55,6 @@ import {
   FxMonitor,
   FxOutlook,
   FxConclusion,
-  FxPair,
 } from './SonarFxSections';
 import {
   BottleneckAssessment,
@@ -75,6 +73,8 @@ import {
 } from './SonarIndustrySections';
 import { SonarSaveActions } from '../SonarSaveActions';
 import { SonarDeskSummary } from '../SonarDeskSummary';
+import { AnswerGrid } from '../AnswerGrid';
+import { CLOSING_SECTIONS, sectionCell } from '@/lib/sonar/adaptive/section-cells';
 import { deskSourceRows } from '@/lib/sonar/desk-summary';
 import { useSessionThread } from '../session-thread';
 import '../exemplary/sonar-exemplary-brief.css';
@@ -143,61 +143,6 @@ const ANCHOR_LABELS = {
   ex_measures: 'Interpretation',
   ex_method: 'Methods',
 };
-
-/* Sections that span the canvas: never squeezed into the top zone beside the controls. */
-const WIDE = new Set([
-  'kpi_strip',
-  'key_metrics',
-  'relationship_flow',
-  'analysis',
-  'ranked_bars',
-  'risk_matrix',
-  'company_exposure',
-  'supply_chain_flow',
-  'margin_model',
-  'market_comparison',
-  'hormuz_flows',
-  'economic_transmission',
-  'us_impact',
-  'gold_markets',
-  'scenario_table',
-  'event_timeline',
-  'fx_overview',
-  'fx_findings',
-  'fx_evidence',
-  'fx_charts',
-  'fx_flow',
-  'fx_anchor',
-  'fx_indicators',
-  'fx_drivers',
-  'fx_risk_scope',
-  'fx_monitor',
-  'fx_outlook',
-  'fx_conclusion',
-  'ex_definitions',
-  'ex_equations',
-  'ex_measures',
-  'ex_diagram',
-  'ex_method',
-  'ex_sources',
-]);
-/* Neighbours drawn side by side, whichever comes first; `wide` gives the first more room. */
-const PAIR_OF = {
-  /* Dec 13 2026: the primary chart (about 62%) beside the bottleneck assessment. */
-  series_chart: 'bottleneck_assessment',
-  bottleneck_assessment: 'series_chart',
-  us_impact: 'gold_markets',
-  gold_markets: 'us_impact',
-  fx_drivers: 'fx_risk_scope',
-  fx_risk_scope: 'fx_drivers',
-  fx_monitor: 'fx_outlook',
-  fx_outlook: 'fx_monitor',
-  ex_definitions: 'ex_equations',
-  ex_equations: 'ex_definitions',
-  ex_measures: 'ex_diagram',
-  ex_diagram: 'ex_measures',
-};
-const PAIR_WIDE = new Set(['fx_drivers', 'fx_monitor', 'series_chart']);
 
 /* Nov 21: which answer section (lib/sonar/answer-sections) each section type belongs to,
    for the skeleton's contents menu. Only the five open sections are mapped. */
@@ -700,7 +645,7 @@ function SeriesChart({ s, sources }) {
 function ListBlock({ title, items }) {
   return (
     <>
-      <h2 className="sxb-mid-title">{title}</h2>
+      <h2 className="sxb-section-title">{title}</h2>
       <ol className="sxb-watch">
         {items.map((w, i) => (
           <li key={w}>
@@ -714,40 +659,55 @@ function ListBlock({ title, items }) {
 }
 
 function Sources({ sources }) {
+  /* A citation without a page of its own (#sar-sources) opens the list it points to. */
+  const ref = useRef(null);
+  useEffect(() => {
+    const open = () => {
+      if (window.location.hash === '#sar-sources' && ref.current) ref.current.open = true;
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
   return (
     <>
-      <h2 className="sxb-mid-title">Evidence and sources</h2>
-      <ul className="sxb-sources">
-        {sources.map((src) => (
-          <li key={src.id}>
-            <span className="sxb-source-id">{src.id}</span>
-            <div>
-              <p className="sxb-source-title">{src.title}</p>
-              <p className="sxb-source-detail">
-                {[
-                  CLASS_LABELS[src.sourceClass],
-                  src.publisher,
-                  src.detail,
-                  src.date ? dayLabel(src.date) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            </div>
-            {src.url ? (
-              <a
-                href={src.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Open ${src.title} in a new tab`}
-              >
-                Open
-                <i className="bi bi-arrow-up-right" aria-hidden="true" />
-              </a>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <h2 className="sxb-section-title">Evidence and sources</h2>
+      <details className="sar-sources" ref={ref}>
+        <summary>
+          {sources.length === 1 ? '1 source' : `${sources.length} sources`} behind this answer
+        </summary>
+        <ul className="sxb-sources">
+          {sources.map((src) => (
+            <li key={src.id}>
+              <span className="sxb-source-id">{src.id}</span>
+              <div>
+                <p className="sxb-source-title">{src.title}</p>
+                <p className="sxb-source-detail">
+                  {[
+                    CLASS_LABELS[src.sourceClass],
+                    src.publisher,
+                    src.detail,
+                    src.date ? dayLabel(src.date) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+              {src.url ? (
+                <a
+                  href={src.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${src.title} in a new tab`}
+                >
+                  Open
+                  <i className="bi bi-arrow-up-right" aria-hidden="true" />
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </details>
     </>
   );
 }
@@ -786,17 +746,9 @@ export default function SonarAdaptiveReport({
   const lead = sections.find((s) => s.type === 'lead');
   const follow = sections.find((s) => s.type === 'followups');
   const body = sections.filter((s) => s.type !== 'lead' && s.type !== 'followups');
-  /* The first findings block, for the lead's "View key findings" link. */
-  const findingsAnchor =
-    body.find((s) => ['fx_findings', 'key_findings'].includes(s.type))?.type || null;
   /* An executor may name the sections that belong in the top zone (fx-pressure: the four
-     figures and the currency chart); otherwise the first narrow section sits there. */
-  const flagged = body.filter((s) => s.top);
-  const topSections = flagged.length
-    ? flagged
-    : body[0] && !WIDE.has(body[0].type)
-      ? [body[0]]
-      : [];
+     figures and the currency chart). Everything else is on the grid. */
+  const topSections = body.filter((s) => s.top);
   const rest = body.filter((s) => !topSections.includes(s));
   /* Nov 21: the skeleton's contents menu: each section type maps to one answer section, and
      the first block of each carries its anchor (sa-<key>). */
@@ -950,7 +902,7 @@ export default function SonarAdaptiveReport({
       case 'limitations':
         return (
           <>
-            <h2 className="sxb-mid-title">Limits of this answer</h2>
+            <h2 className="sxb-section-title">Limits of this answer</h2>
             <ul className="sar-limits">
               {s.items.map((i) => (
                 <li key={i}>{i}</li>
@@ -1036,6 +988,10 @@ export default function SonarAdaptiveReport({
       </section>
     );
   };
+
+  const cellsOf = (list) =>
+    list.map((s) => ({ id: s.type, ...sectionCell(s), node: block(s) })).filter((c) => c.node);
+  const closing = rest.filter((s) => CLOSING_SECTIONS.has(s.type));
 
   return (
     <SonarSkeleton
@@ -1134,21 +1090,6 @@ export default function SonarAdaptiveReport({
                         />
                       )
                 }
-                footer={
-                  findingsAnchor || onDeep ? (
-                    <p className="sar-leadlinks">
-                      {findingsAnchor ? (
-                        <a href={`#sar-${findingsAnchor}`}>View key findings</a>
-                      ) : null}
-                      {onDeep ? (
-                        <button type="button" className="sar-deeplink" onClick={onDeep}>
-                          Run deep research
-                          <i className="bi bi-arrow-right" aria-hidden="true" />
-                        </button>
-                      ) : null}
-                    </p>
-                  ) : null
-                }
                 sources={deskSourceRows(deskResources, 8)}
                 sourceCount={sources.length}
               />
@@ -1157,47 +1098,16 @@ export default function SonarAdaptiveReport({
           </div>
         </div>
 
-        {rest.map((sec, i) => {
-          /* Dec 14 2026: the layout planner's rows (layout-planner.js planRows): members of
-             one row render together in a grid with their column weights. */
-          const prev = rest[i - 1];
-          if (sec.layout?.row) {
-            if (prev?.layout?.row === sec.layout.row) return null;
-            const members = rest
-              .slice(i)
-              .filter((x, j, arr) =>
-                arr.slice(0, j + 1).every((y) => y.layout?.row === sec.layout.row),
-              );
-            if (members.length > 1)
-              return (
-                <div
-                  key={`row-${sec.layout.row}`}
-                  className={`sar-row sar-row--${members.length}`}
-                  style={{
-                    '--sar-cols': members.map((m) => `minmax(0, ${m.layout.w}fr)`).join(' '),
-                  }}
-                >
-                  {members.map((m) => block(m))}
-                </div>
-              );
-          }
-          /* The economy and gold side by side when they are neighbours. */
-          const next = rest[i + 1];
-          if (next && PAIR_OF[sec.type] === next.type) {
-            const Pair =
-              sec.type.startsWith('fx_') || sec.type.startsWith('ex_') || PAIR_WIDE.has(sec.type)
-                ? FxPair
-                : GeoPair;
-            return (
-              <Pair key={`pair-${sec.type}`} wide={PAIR_WIDE.has(sec.type)}>
-                {block(sec)}
-                {block(next)}
-              </Pair>
-            );
-          }
-          if (prev && PAIR_OF[prev.type] === sec.type) return null;
-          return block(sec);
-        })}
+        {/* Jan 2 2027: the shared grid (AnswerGrid.jsx) places every section by what it holds. The sections
+            an executor asked to keep together are next to each other in its order already. */}
+        <div className="sar-grid">
+          <AnswerGrid cells={cellsOf(rest.filter((s) => !CLOSING_SECTIONS.has(s.type)))} />
+        </div>
+        {closing.length ? (
+          <div className="sar-grid sar-evidence">
+            <AnswerGrid cells={cellsOf(closing)} />
+          </div>
+        ) : null}
 
         <div
           className={`sar-closing${onRestore && session.length >= 2 && follow && !streaming ? ' is-pair' : ''}`}

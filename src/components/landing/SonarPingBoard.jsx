@@ -10,10 +10,8 @@
  *   race) opens on row 4, full width, in place of row 1; its brief stays readable to screen
  *   readers and its notice, deep research action and free pings sit with the chart.
  *
- *   1. Executive answer (the brief, deep research, the dossier link) | Top matches
- *      Nov 2026, one listed company: an equity research brief (identity, headline, summary,
- *      three takeaways, a sources footer) | Valuation snapshot (its multiples against its own
- *      history) in place of Top matches, which stay in Evidence from Ezana datasets
+ *   1. Executive answer (the brief). One listed company: an equity research brief (identity,
+ *      headline, summary). What else the brief found is a card of its own (KeyPoints.jsx).
  *   2. KPI strip (a company's valuation; nothing when there is none, Nov 9)
  *   3. Evidence from Ezana datasets | Source coverage
  *   4. Charts and data: the ping's own cards (price chart, portfolio, value chain, news),
@@ -21,12 +19,12 @@
  *   5. Web pages the brief read
  *
  * with the side navigation (SonarAnswerFrame): five free sections, seven locked ones and
- * their call to action. Every row is packed edge to edge (boardSpans). Sonar card rule: no
+ * their call to action. Which cards share a row follows from what they hold (AnswerGrid.jsx). Sonar card rule: no
  * outlines, no borders. Styles: sonar-country-board.css (snr-bd-) and sonar-ping-board.css.
  */
 
 import { useId } from 'react';
-import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { VisuallyHidden } from '@/components/ds';
 import { SonarAnswerFrame } from '@/components/sonar/SonarAnswerFrame';
 import { workspaceTools } from '@/components/sonar/SonarToolsRow';
@@ -43,16 +41,9 @@ import { useSonarPlan } from '@/components/sonar/useSonarPlan';
 import { useSavedRelated } from '@/components/sonar/useSavedRelated';
 import { deskFields } from '@/lib/sonar/saved';
 import { nextSteps, followUpContext } from '@/lib/sonar/workspace';
-import {
-  boardSpans,
-  sourceCoverage,
-  datasetEvidence,
-  hostOf,
-  pingResources,
-} from '@/lib/sonar/country-board';
+import { sourceCoverage, datasetEvidence, hostOf, pingResources } from '@/lib/sonar/country-board';
 import {
   pingKpis,
-  topMatches,
   answerParagraphs,
   companyBrief,
   companyIdentity,
@@ -64,6 +55,9 @@ import { SonarDeskSummary, SonarRelatedQuestions } from '@/components/sonar/Sona
 import { deskSourceRows, deskTakeaways, summaryParas } from '@/lib/sonar/desk-summary';
 import { benchmarkFor } from '@/lib/sonar/market-context';
 import { inReadingOrder } from '@/lib/sonar/dashboard/skeleton';
+import { AnswerGrid } from '@/components/sonar/AnswerGrid';
+import { AnswerFigures } from '@/components/sonar/AnswerFigures';
+import { KeyPoints } from '@/components/sonar/KeyPoints';
 import { anchorCells, isEquityAnswer } from '@/lib/sonar/answer-sections';
 import { ValuationSnapshot } from '@/components/sonar/valuation/ValuationSnapshot';
 import { CongressProfileReport } from '@/components/sonar/congress/CongressProfileReport';
@@ -74,20 +68,18 @@ import './country-intel.css';
 import './sonar-country-board.css';
 import './sonar-ping-board.css';
 
-const VISUAL_ID = 'snr-pb-visual';
+/* Below the answer: loaded on demand. */
+const SonarMarketContext = dynamic(() => import('@/components/sonar/SonarMarketContext'), {
+  ssr: false,
+  loading: () => null,
+});
 
-function toVisual() {
-  const el = document.getElementById(VISUAL_ID);
-  if (!el) return;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  el.focus({ preventScroll: true });
-}
+const VISUAL_ID = 'snr-pb-visual';
 
 /* Nov 13 (research workspace): the answer is the shared Desk Summary. A new answer carries
    its own headline, summary, takeaways and related questions; an older cached one keeps the
    board's reading of the brief (the question as the title, the paragraphs, the lead first). */
-function Executive({ live, answer, deepAction, notice, sources, actions = null }) {
+function Executive({ live, answer, notice, sources, actions = null }) {
   const paras = answerParagraphs(live?.answer, 12);
   const summary = summaryParas(live?.summary);
   const headline = live?.headline || null;
@@ -102,18 +94,8 @@ function Executive({ live, answer, deepAction, notice, sources, actions = null }
       leadFirst={!headline}
       /* The host's paragraphs keep their commodity figure buttons. */
       body={answer || null}
-      summary={answer ? [] : headline && summary.length ? summary : paras.slice(0, 4)}
-      more={!answer && headline && summary.length ? paras.slice(summary.length) : []}
-      footer={
-        <div className="snr-bd-actions">
-          {deepAction}
-          <button type="button" className="snr-bd-link" onClick={toVisual}>
-            <i className="bi bi-stack" aria-hidden="true" />
-            See the charts and data
-          </button>
-        </div>
-      }
-      takeaways={deskTakeaways(live?.takeaways)}
+      summary={answer ? [] : headline && summary.length ? summary.slice(0, 2) : paras.slice(0, 2)}
+      more={answer ? [] : headline && summary.length ? paras.slice(summary.length) : paras.slice(2)}
       sources={deskSourceRows(sources, 8)}
       sourceCount={sources.length}
     />
@@ -125,7 +107,7 @@ function Executive({ live, answer, deepAction, notice, sources, actions = null }
    companyBrief); an older brief without a headline shows its summary and keeps the rest
    behind "More from the brief", never relabelled. Nov 13: rendered as the Desk Summary, with
    Market Context against the company's sector benchmark. */
-function CompanyExecutive({ live, identity, deepAction, notice, sources, market, actions = null }) {
+function CompanyExecutive({ live, identity, notice, sources, actions = null }) {
   const brief = companyBrief(live?.answer);
   const foot = briefFooter(live);
   const summary = summaryParas(live?.summary);
@@ -149,29 +131,11 @@ function CompanyExecutive({ live, identity, deepAction, notice, sources, market,
       }
       headline={headline}
       question={`${identity.name} (${identity.ticker})`}
-      summary={summary.length ? summary : brief.summary ? [brief.summary] : []}
+      summary={summary.length ? summary.slice(0, 2) : brief.summary ? [brief.summary] : []}
       more={brief.more}
-      footer={
-        <div className="snr-bd-actions">
-          {deepAction}
-          <button type="button" className="snr-bd-link" onClick={toVisual}>
-            <i className="bi bi-stack" aria-hidden="true" />
-            See the charts and data
-          </button>
-          {[foot.status].filter(Boolean).map((t, i) => (
-            <span key={i} className="snr-bd-cite">
-              {t}
-            </span>
-          ))}
-        </div>
-      }
-      takeaways={deskTakeaways(
-        live?.takeaways,
-        brief.takeaways.map((t) => `${t.label}: ${t.text}`),
-      )}
+      footer={foot.status ? <span className="snr-bd-cite">{foot.status}</span> : null}
       sources={deskSourceRows(sources, 8)}
       sourceCount={sources.length}
-      market={market}
     />
   );
 }
@@ -211,68 +175,6 @@ function pingSave(live, sources, identity) {
       related: live?.related || [],
     },
   };
-}
-
-function Matches({ live }) {
-  const id = useId();
-  const rows = topMatches(live, 5);
-  return (
-    <section className="snr-bd-card" aria-labelledby={id}>
-      <Eyebrow icon="bi-bullseye" id={id}>
-        Top matches
-      </Eyebrow>
-      <ol className="snr-pb-matches">
-        {rows.map((r, i) => (
-          <li key={r.id} className="snr-pb-match">
-            <span className="snr-pb-rank" aria-hidden="true">
-              #{i + 1}
-            </span>
-            <span className="snr-pb-match-body">
-              <span className="snr-bd-tag">{r.chip}</span>
-              {r.href ? (
-                r.external ? (
-                  <a
-                    className="snr-pb-match-title"
-                    href={r.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {r.title}
-                    <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
-                  </a>
-                ) : (
-                  <Link className="snr-pb-match-title" href={r.href}>
-                    {r.title}
-                  </Link>
-                )
-              ) : (
-                <span className="snr-pb-match-title">{r.title}</span>
-              )}
-              {r.summary ? <span className="snr-pb-match-sum">{r.summary}</span> : null}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function Kpis({ tiles }) {
-  if (!tiles?.length) return null;
-  return (
-    <ul className="snr-pb-kpis" aria-label="Key measures" style={{ '--pb-kpis': tiles.length }}>
-      {tiles.map((t) => (
-        <li key={t.id} className="snr-bd-card snr-pb-kpi">
-          <i className={`bi ${t.icon} snr-pb-kpi-ico`} aria-hidden="true" />
-          <span className="snr-pb-kpi-text">
-            <span className="snr-pb-kpi-value">{t.value}</span>
-            <span className="snr-pb-kpi-label">{t.label}</span>
-            {t.sub ? <span className="snr-pb-kpi-sub">{t.sub}</span> : null}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 /* Nov 9, 2026: `lead` is the chart-first layout. The answer's question stays the section's
@@ -382,9 +284,8 @@ export function SonarPingBoard({
   const identity = companyIdentity(live);
   const equity = isEquityAnswer({ ticker: live?.dossier?.ticker, kind: live?.dossier?.kind });
   const snapshot = identity ? live.dossier.valuation : null;
-  /* Nov 9, 2026: chart-first answers drop the desk summary and top matches. */
+  /* Nov 9, 2026: chart-first answers drop the desk summary. */
   const lead = leadsWithVisual(live);
-  const right = lead ? null : snapshot?.rows?.length ? 'valuation' : matches ? 'matches' : null;
   const kpiTiles = pingKpis(live);
   /* Nov 13: every resource the answer used (the Desk Summary's true count) and Market
      Context for one listed company, against its sector benchmark from the dossier profile. */
@@ -408,6 +309,13 @@ export function SonarPingBoard({
           }),
         }
       : null;
+  /* What the brief found beyond its summary: one card beside the charts (KeyPoints.jsx). */
+  const points = lead
+    ? []
+    : deskTakeaways(
+        live?.takeaways,
+        identity ? companyBrief(live?.answer).takeaways.map((t) => `${t.label}: ${t.text}`) : [],
+      );
   const cells = inReadingOrder(
     [
       lead
@@ -430,29 +338,48 @@ export function SonarPingBoard({
               <CompanyExecutive
                 live={live}
                 identity={identity}
-                deepAction={deepAction}
                 notice={notice}
                 sources={sources}
-                market={market}
                 actions={saveActions}
               />
             ) : (
               <Executive
                 live={live}
                 answer={answer}
-                deepAction={deepAction}
                 notice={notice}
                 sources={sources}
                 actions={saveActions}
               />
             ),
           },
-      right === 'valuation'
+      points.length > 1
+        ? {
+            id: 'points',
+            section: 'findings',
+            span: 12,
+            min: 4,
+            h: 50 + 34 * points.length,
+            flow: 0.7,
+            node: <KeyPoints items={points} />,
+          }
+        : null,
+      market
+        ? {
+            id: 'market',
+            section: 'charts',
+            span: 6,
+            min: 5,
+            h: 320,
+            node: <SonarMarketContext symbol={market.symbol} benchmark={market.benchmark} />,
+          }
+        : null,
+      !lead && snapshot?.rows?.length
         ? {
             id: 'valuation',
-            section: 'answer',
-            span: 5,
+            section: 'charts',
+            span: 6,
             min: 5,
+            h: 90 + 44 * snapshot.rows.length,
             node: (
               <div className="snr-bd-card snr-pb-vsn">
                 <ValuationSnapshot
@@ -465,28 +392,62 @@ export function SonarPingBoard({
             ),
           }
         : null,
-      right === 'matches'
-        ? { id: 'matches', section: 'answer', span: 5, min: 5, node: <Matches live={live} /> }
-        : null,
       /* Nov 9: only when there are measures to show (no empty row, no "Key metrics" nav item). */
       kpiTiles.length
-        ? { id: 'kpis', section: 'metrics', span: 12, min: 12, node: <Kpis tiles={kpiTiles} /> }
+        ? {
+            id: 'kpis',
+            section: 'metrics',
+            span: 12,
+            min: 12,
+            h: 90,
+            node: <AnswerFigures tiles={kpiTiles} />,
+          }
         : null,
       matches
-        ? { id: 'evidence', section: 'findings', span: 7, min: 6, node: <Evidence live={live} /> }
+        ? {
+            id: 'evidence',
+            section: 'findings',
+            span: 8,
+            min: 6,
+            h: 60 + 64 * matches,
+            flow: 0.4,
+            node: <Evidence live={live} />,
+          }
         : null,
       sourceCoverage(live).length
-        ? { id: 'coverage', section: 'sources', span: 5, min: 4, node: <Coverage live={live} /> }
+        ? {
+            id: 'coverage',
+            section: 'sources',
+            span: 6,
+            min: 4,
+            h: 190,
+            flow: 0.5,
+            node: <Coverage live={live} />,
+          }
         : null,
       visual && !lead
-        ? { id: 'visual', section: 'charts', span: 12, min: 12, node: <Visual visual={visual} /> }
+        ? {
+            id: 'visual',
+            section: 'charts',
+            span: 12,
+            min: 12,
+            h: 600,
+            node: <Visual visual={visual} />,
+          }
         : null,
       (live.webSources || []).length
-        ? { id: 'web', section: 'sources', span: 12, min: 12, node: <WebSources live={live} /> }
+        ? {
+            id: 'web',
+            section: 'sources',
+            span: 6,
+            min: 4,
+            h: 190,
+            flow: 0.5,
+            node: <WebSources live={live} />,
+          }
         : null,
     ].filter(Boolean),
   );
-  const spans = boardSpans(cells);
   const anchors = anchorCells(cells);
   /* Nov 21: the content inside the shell comes from the exemplary layout for this kind of
      question (lib/sonar/exemplary/layouts). A member of Congress gets the congressional
@@ -562,6 +523,7 @@ export function SonarPingBoard({
             actions={saveActions}
             onTicker={onRun ? (t) => onRun(t) : null}
           />
+          {deepAction ? <div className="snr-bd-actions">{deepAction}</div> : null}
           {onFollowUp ? (
             <SonarFollowUp
               context={followUpContext({
@@ -583,21 +545,15 @@ export function SonarPingBoard({
           role="region"
           aria-label={`${live.query}: answer`}
         >
-          <div className="snr-bd-grid">
-            {cells.map((c) => (
-              <div
-                key={c.id}
-                id={anchors.get(c.id)}
-                className={`snr-bd-cell snr-bd-cell--${c.id}`}
-                style={{
-                  '--bd-span': spans.get(c.id)?.wide,
-                  '--bd-span-mid': spans.get(c.id)?.mid,
-                }}
-              >
-                {c.node}
-              </div>
-            ))}
-          </div>
+          <AnswerGrid
+            cells={cells.map((c) => ({
+              ...c,
+              cellId: anchors.get(c.id),
+              className: `snr-bd-cell snr-bd-cell--${c.id}`,
+            }))}
+          />
+          {/* More depth is offered after the answer, not between the conclusion and its chart. */}
+          {!lead && deepAction ? <div className="snr-bd-actions">{deepAction}</div> : null}
           {onFollowUp ? (
             <SonarFollowUp
               context={followUpContext({

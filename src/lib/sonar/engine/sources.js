@@ -50,7 +50,7 @@ import { FUND_RUNNERS } from './sources-fund';
 import { codesForBuckets, companyLobbying } from './lobbying-read';
 import { NATIVE_RUNNERS } from './sources-native';
 import { LIVE_RUNNERS } from './sources-live';
-import { askedReturn, rankAsked } from './asked-return';
+import { askedReturn, rankAsked, tradedReturns } from './asked-return';
 import { CORPORATE_RUNNERS } from './sources-corporate';
 import { readError } from './read-error';
 
@@ -589,10 +589,12 @@ async function pricePerformance({ tickers, names, universeLabel, query }, { ms, 
   const want = askedReturn(query, now.getTime());
   const rows = await mapLimit(tickers.slice(0, 20), 6, async (t) => {
     const d = await fmpJson('stock-price-change', { symbol: t }, ms);
-    const r = (Array.isArray(d) ? d[0] : d) || null;
-    if (!r) return null;
+    const raw = (Array.isArray(d) ? d[0] : d) || null;
+    if (!raw) return null;
+    const { row: r, short } = tradedReturns(raw);
     const n = (v) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
     return {
+      ...(short ? { short: true, sinceListing: n(raw.max) } : {}),
       ticker: t,
       name: names?.[t] || null,
       m1: n(r['1M']),
@@ -608,7 +610,7 @@ async function pricePerformance({ tickers, names, universeLabel, query }, { ms, 
   if (!ranked.length) return { items: [] };
   const asOf = iso(now);
   const line = (r) =>
-    `${r.ticker} ${byAsked.length ? `${pct(r.asked)} ${want.over}, ` : ''}YTD ${r.ytd != null ? pct(r.ytd) : 'n/a'}, 1Y ${r.y1 != null ? pct(r.y1) : 'n/a'}`;
+    `${r.ticker} ${byAsked.length ? `${pct(r.asked)} ${want.over}, ` : ''}YTD ${r.ytd != null ? pct(r.ytd) : 'n/a'}, 1Y ${r.y1 != null ? pct(r.y1) : r.short ? 'n/a (listed for less than a year)' : 'n/a'}`;
   return {
     layout: { performance: { asOf, rows: ranked, count: ranked.length } },
     items: [

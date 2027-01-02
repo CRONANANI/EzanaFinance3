@@ -778,17 +778,21 @@ export default function ResearchReport({
   const cite = (m) => {
     setFocus(m);
     if (board && !m.startsWith('M:')) setEvCat('all');
-    /* Locked answers have no evidence explorer: the cited record's row in the findings
+    /* Locked answers have no evidence explorer: the cited record's row in the sources
        card (evs-<marker>) stands in for it. */
     const el =
       document.getElementById(m.startsWith('M:') ? calcAnchor(m.slice(2)) : `ev-${m}`) ||
       (m.startsWith('M:') ? null : document.getElementById(`evs-${m}`));
     if (!el) return;
+    /* The cited records are behind one line (SourcesStrip): open it on the row. */
+    el.closest('details')?.setAttribute('open', '');
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     /* Keyboard users land on the cited record, not just a scrolled page. */
     el.focus({ preventScroll: true });
   };
 
+  /* The board states the first four limits itself (ResearchBoard Limits). Each is said once. */
+  const limitsHere = board ? limitations.slice(4) : limitations;
   const methodBlock = (
     <>
       {run ? (
@@ -797,7 +801,7 @@ export default function ResearchReport({
             <span className="sonar-card__icon" aria-hidden="true">
               <i className="bi bi-sliders" />
             </span>
-            Methodology and limitations
+            {board ? 'Method in full' : 'Methodology and limitations'}
           </h2>
           {team ? (
             <MethodologySection
@@ -806,11 +810,11 @@ export default function ResearchReport({
               focus={focus}
             />
           ) : null}
-          {limitations.length ? (
+          {limitsHere.length ? (
             <>
               {team?.methodology ? <h3 className="srr-h3">Limitations and data gaps</h3> : null}
               <ul className="srr-list">
-                {limitations.map((l) => (
+                {limitsHere.map((l) => (
                   <li key={l}>{l}</li>
                 ))}
               </ul>

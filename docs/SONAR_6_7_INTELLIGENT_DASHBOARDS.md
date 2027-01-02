@@ -489,7 +489,7 @@ Additive changes to the composer above. Nothing in the 6.7 selection rules was r
   - a value never appears without its assumptions.
 - When the 6.6 run did not produce a DCF, the single 6.6 card is kept.
 
-**Height-aware bento.** `layout.js packBento` keeps reading order and only changes geometry:
+**Height-aware bento** (replaced on January 2, 2027 by `packRows`, see section 17 of the design system). `layout.js packBento` kept reading order and only changes geometry:
 
 - one tall card can sit beside two stacked short cards (`data-rows="2"`);
 - a short card in a row with a much taller one keeps its natural height (`data-natural`) instead of stretching into an empty panel;

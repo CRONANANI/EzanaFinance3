@@ -152,7 +152,6 @@ test('the ping board: paragraphs, KPI tiles and top matches', () => {
      / news count tiles are gone from every answer). */
   const noFund = { ...live, dossier: { kind: 'politician', matches: {} } };
   assert.deepEqual(P.pingKpis(noFund), []);
-  assert.equal(P.topMatches(live)[0].title, 'Award');
 });
 
 test('chart-first answers: the insider-buying race replaces the desk summary', () => {
@@ -161,7 +160,9 @@ test('chart-first answers: the insider-buying race replaces the desk summary', (
   assert.equal(P.leadsWithVisual(null), false);
   const src = read('src/components/landing/SonarPingBoard.jsx');
   assert.match(src, /const lead = leadsWithVisual\(live\)/);
-  assert.match(src, /const right = lead \? null/, 'no top matches beside a chart-first answer');
+  /* Jan 2 2027: the top matches were the evidence rows a second time, so no answer shows them. */
+  assert.doesNotMatch(src, /topMatches/);
+  assert.match(src, /!lead && snapshot\?\.rows\?\.length/);
   assert.match(src, /visual && !lead/, 'the chart is not repeated lower down');
   assert.match(src, /kpiTiles\.length\s*\?/, 'no empty KPI row');
   const pb = read('src/lib/sonar/ping-board.js');

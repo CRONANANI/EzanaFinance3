@@ -1,0 +1,276 @@
+/* The shell of every full-page Sonar answer (Jan 2 2027): its margins, its columns and its rhythm, in one place.
+
+     page edge | gutter | research menu | gap | answer, to the same gutter on the right
+
+   The measures are those of a research answer. A ping, a country, a member of Congress, a saved run and a deep run
+   used to sit in containers of their own, up to 200px narrower on each side. Now the outer container is only a
+   gutter, whatever the question was about. No answer type sets its own width, padding or gap: it takes these.
+   docs/EZANA_DESIGN_SYSTEM.md, section 17. Checked by scripts/check-sonar-answer-shell.mjs. */
+:root {
+  --sonar-page-gutter: clamp(20px, 2.5vw, 48px);
+  --sonar-menu-width: 212px;
+  --sonar-column-gap: 24px;
+  /* On a very wide screen the page stops growing and the two gutters grow together. */
+  --sonar-workspace-max: 2200px;
+  /* Between two sections, between two cards side by side, and from a heading to its content. */
+  --sonar-row-gap: 40px;
+  --sonar-col-gap: 24px;
+  --sonar-head-gap: 16px;
+}
+@media (max-width: 760px) {
+  :root {
+    --sonar-page-gutter: 16px;
+    --sonar-row-gap: 32px;
+  }
+}
+
+/* ── the page ─────────────────────────────────────────────────────────── */
+html .sdr-run.sonar-theme,
+html .srp {
+  width: 100%;
+  max-width: var(--sonar-workspace-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--sonar-page-gutter);
+  padding-right: var(--sonar-page-gutter);
+  box-sizing: border-box;
+}
+/* A ping is answered inside the Sonar band, which frames its map and search field to the app's menu. Once an answer
+   board is up, the band gives the answer the same page as any other. */
+html .snr-band.snr-band--page.snr-boarded.snr-boarded.snr-boarded {
+  max-width: var(--sonar-workspace-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--sonar-page-gutter);
+  padding-right: var(--sonar-page-gutter);
+  box-sizing: border-box;
+}
+html .snr-band.snr-band--page.snr-boarded.snr-boarded.snr-boarded .snr-inner {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+/* Inside a padded app page the page already has its gutter; the answer fills it. */
+html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.sonar-theme,
+html
+  .dashboard-main-content:not(.dashboard-main-content--fullscreen)
+  .snr-band.snr-band--page.snr-boarded.snr-boarded.snr-boarded {
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+@media (min-width: 1180px) {
+  .sonar-theme .san.san--wide {
+    width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+.sonar-theme .san {
+  --san-nav-w: var(--sonar-menu-width);
+  --san-nav-gap: var(--sonar-column-gap);
+}
+.sonar-theme .san .san-body {
+  min-width: 0;
+}
+
+/* ── the grid (AnswerGrid.jsx) ────────────────────────────────────────── */
+.sag-box {
+  container: sag / inline-size;
+  min-width: 0;
+}
+.sag {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sonar-row-gap) var(--sonar-col-gap);
+  align-items: start;
+}
+.sag-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sag-cell > :not(.sag-anchor) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* A card that drew nothing leaves no gap behind. */
+.sag-cell:empty,
+.sag-cell[hidden] {
+  display: none;
+}
+.sag-stack {
+  display: contents;
+}
+.sag-anchor {
+  position: absolute;
+  top: 0;
+  scroll-margin-top: 96px;
+}
+@container sag (min-width: 680px) {
+  .sag {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .sag-cell {
+    grid-column: span var(--sag-mid, 6);
+  }
+}
+@container sag (min-width: 1040px) {
+  .sag {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .sag-cell {
+    grid-column: span var(--sag, 12);
+  }
+  .sag-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sonar-row-gap);
+    grid-column: span var(--sag, 12);
+    min-width: 0;
+  }
+}
+
+/* ── sections ─────────────────────────────────────────────────────────── */
+/* The same material for every answer: a heading and its content on the page, with no panel, outline or shadow, so
+   the left edge of the query, the summary, each chart and the follow-up is one line. */
+.sonar-theme.sonar-theme
+  .san
+  :is(.sds, .cpr-card, .snr-bd-card, .snr-bd-section, .sxb-hero, .sxb-takeaways, .sxb-block, .sfu) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.sonar-theme.sonar-theme .san :is(.cpr-card, .snr-bd-card, .sxb-block):has(svg) {
+  background: none;
+}
+.sonar-theme .san :is(.sxb-block, .sar-grid, .sar-closing, .sfu) {
+  margin-top: var(--sonar-row-gap);
+}
+.sonar-theme .san :is(.sar-grid, .sar-closing) .sxb-block,
+.sonar-theme .san .srb-region .sfu {
+  margin-top: 0;
+}
+.sonar-theme .san .snr-cii.snr-board,
+.sonar-theme .san .cpr {
+  gap: var(--sonar-row-gap);
+}
+/* One quiet ground behind the whole answer, so a dot of the backdrop never sits behind a figure. */
+.sonar-theme .san .san-body :is(.snr-board, .cpr, .sxb) {
+  position: relative;
+  z-index: 0;
+}
+.sonar-theme .san .san-body :is(.snr-board, .cpr, .sxb)::before {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  z-index: -1;
+  background: var(--sonar-plot-background);
+  pointer-events: none;
+}
+
+/* Headings of every kind of answer (sonar-white.css, section 5), and the summary's own small label. */
+.sonar-theme.sonar-theme
+  .san
+  :is(.sxb-section-title, .sxb-mid-title, .snr-bd-eyebrow, .vsn-card-title, .vsn-eyebrow) {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--text-primary);
+}
+.sonar-theme .san .sds-tile,
+.sonar-theme .san .cpr-desk .cpr-eyebrow > .bi {
+  display: none;
+}
+.sonar-theme.sonar-theme .san :is(.sds-eyebrow, .cpr-desk .cpr-eyebrow) {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+}
+/* Figures start on the left edge everything else starts on. Fewer than four keep the width of four, so two of
+   them stand together under the answer and not at the two ends of an empty row. */
+.sonar-theme .san .srb-figures:not(:has(> :nth-child(4))) {
+  --smetric-cols: 4;
+}
+.sonar-theme .san .srb-figures > * {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.sonar-theme .san .sda-section-head h4 {
+  font-size: 16px;
+  font-weight: 600;
+}
+/* A summary with nothing under it ends with its text. */
+.sonar-theme .san .sds .sds-body {
+  row-gap: 0;
+}
+.sonar-theme .san .sds .sds-main {
+  margin-top: 10px;
+}
+.sonar-theme .san .sds .sds-foot:not(:empty) {
+  margin-top: 12px;
+}
+
+/* Detail that opens: one line on the page's own left edge. */
+.sonar-theme .san .srb-disclose-sum {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sonar-theme .san .srb-disclose > :not(summary) {
+  padding: 16px 0 0;
+}
+.sonar-theme .san :is(.vsn-card-title, .vsn-eyebrow) > .bi {
+  display: none;
+}
+
+/* What an answer found, once, beside the charts and not above them (KeyPoints.jsx). */
+.skp {
+  display: grid;
+  gap: 12px;
+}
+.skp h2 {
+  margin: 0;
+}
+.skp ul {
+  display: grid;
+  gap: 12px 48px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.skp li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.skp li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--emerald);
+}
+.skp li[data-status='held']::before {
+  background: var(--warning);
+}
+.skp li[data-status='missed']::before {
+  background: var(--text-muted);
+}

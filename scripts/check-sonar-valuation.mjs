@@ -430,7 +430,7 @@ test('Explore valuations never starts a run and never dead-ends', () => {
 test('wiring: the ping board, the brief, the dossier, the engine and the research board', () => {
   const pb = read('src/components/landing/SonarPingBoard.jsx');
   assert.match(pb, /function CompanyExecutive/);
-  assert.match(pb, /right === 'valuation'/);
+  assert.match(pb, /!lead && snapshot\?\.rows\?\.length/);
   assert.match(pb, /<ValuationSnapshot/);
   assert.match(pb, /equity=\{equity\}/);
   const lp = read('src/lib/sonar/landing-pipeline.js');

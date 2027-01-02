@@ -21,6 +21,7 @@
  */
 import { fetchWithTimeout } from '@/lib/http/fetch-json';
 import { getFmpKey } from '@/lib/fmp/upcoming-events';
+import { tradedReturns } from '@/lib/sonar/engine/asked-return';
 import {
   CONGRESS_CUE,
   CONTRACTS_CUE,
@@ -253,8 +254,8 @@ async function priceChange(sym, key, ms) {
     );
     if (!res.ok) return null;
     const d = await res.json();
-    const r = (Array.isArray(d) ? d[0] : d) || null;
-    if (!r) return null;
+    const r = tradedReturns((Array.isArray(d) ? d[0] : d) || null).row;
+    if (!Object.keys(r).length) return null;
     const row = {
       m1: num(r['1M']),
       m3: num(r['3M']),

@@ -4,12 +4,11 @@
  * CongressProfileReport (Nov 21 2026): the exemplary answer to a quick ping that names one
  * member of Congress ("Nancy Pelosi"), rendered inside the universal Sonar shell
  * (SonarAnswerFrame: contents menu, composer, follow-ups, tools row). Its rows come from the
- * exemplary layout (lib/sonar/exemplary/layouts, 'congress-member-profile'):
+ * exemplary layout (lib/sonar/exemplary/layouts, 'congress-member-profile'), which gives their reading order. Jan 2 2027: the shared grid
+ * (AnswerGrid.jsx) decides which share a row, in the same shell as every other answer:
  *
- *   row 1  Desk summary (a one-line headline, one short paragraph), full width
- *   row 2  {Member} portfolio (estimated value, 1Y/3Y/5Y/10Y/all time, key figures) | Key
- *          findings (the full brief beyond the summary) | Trading lean, with why it reads so
- *   row 3  Similar portfolios in Congress | News around the member | Open positions
+ *   Desk summary, the key figures, {Member} portfolio beside the trading lean, then the
+ *   findings, open positions, similar portfolios and news by how much each holds
  *
  * Every figure is the dossier's own (lib/sonar/landing-politician): estimates from disclosed
  * STOCK Act ranges at their midpoints, and each card says so. A card with nothing to show
@@ -23,13 +22,14 @@ import Link from 'next/link';
 import CongressLeanCta from './CongressLeanCta';
 import { VisuallyHidden } from '@/components/ds';
 import { Cited } from '@/components/sonar/SonarDeskSummary';
+import { AnswerFigures } from '@/components/sonar/AnswerFigures';
+import { AnswerGrid } from '@/components/sonar/AnswerGrid';
 import { Face } from '@/components/sonar/SonarFace';
 import {
   tradingLean,
   leanBullets,
   periodVolume,
   ALL_TIME,
-  seriesChange,
   seriesPeriods,
   sliceSeries,
   chartAxis,
@@ -422,6 +422,27 @@ function BestReturns({ bioguide, months, periodName, onTicker }) {
   );
 }
 
+/* The key figures of the disclosures, in one strip under the summary. */
+function Figures({ dossier }) {
+  const s = dossier.stats || {};
+  return (
+    <AnswerFigures
+      label="Key figures of the disclosures"
+      tiles={[
+        {
+          id: 'value',
+          label: 'Estimated open value',
+          value: typeof s.estValue === 'number' ? usdCompact(s.estValue) : null,
+          sub: 'Middle of the disclosed ranges',
+        },
+        { id: 'open', label: 'Open positions', value: s.openPositions ?? null },
+        { id: 'top', label: 'Top holdings', value: dossier.topHoldings?.join(' ') || null },
+        { id: 'trades', label: 'Trades, 12 months', value: s.trades12m ?? null },
+      ]}
+    />
+  );
+}
+
 function Portfolio({ dossier, onTicker = null }) {
   const id = useId();
   const s = dossier.stats || {};
@@ -442,12 +463,6 @@ function Portfolio({ dossier, onTicker = null }) {
     period === ALL_TIME ? dossier.volume?.total?.length : sel?.months,
   );
   const periodName = period === ALL_TIME ? 'all time' : period;
-  const kpis = [
-    { k: 'Est. open value', v: typeof s.estValue === 'number' ? usdCompact(s.estValue) : 'N/A' },
-    { k: 'Open positions', v: typeof s.openPositions === 'number' ? s.openPositions : 'N/A' },
-    { k: 'Top holdings', v: dossier.topHoldings?.length ? dossier.topHoldings.join(' ') : 'N/A' },
-    { k: 'Trades, 12M', v: typeof s.trades12m === 'number' ? s.trades12m : 'N/A' },
-  ];
   return (
     <section id="sa-charts" className="cpr-card cpr-an" aria-labelledby={id}>
       <div className="cpr-head">
@@ -524,14 +539,6 @@ function Portfolio({ dossier, onTicker = null }) {
           onTicker={onTicker}
         />
       </div>
-      <dl className="cpr-kpis">
-        {kpis.map((x) => (
-          <div key={x.k} className="cpr-kpi">
-            <dt>{x.k}</dt>
-            <dd>{x.v}</dd>
-          </div>
-        ))}
-      </dl>
       <p className="cpr-note">
         Disclosed volume and the estimated value chart use the midpoints of disclosed STOCK Act
         ranges. No market prices applied.
@@ -708,28 +715,23 @@ function News({ name, columns }) {
  * actions     Save (SonarSaveActions), at the top right of the desk summary
  * onTicker    runs a new Sonar ping on a ticker (the Best returns list)
  */
-/**
- * The layout's rows as render blocks: consecutive rows of three merge into one block of
- * three columns (column i stacks each row's i-th card); any other row stays a row.
- */
-export function groupRows(rows = []) {
-  const out = [];
-  for (const row of rows) {
-    const prev = out[out.length - 1];
-    if (row.length === 3 && prev?.stacked) {
-      row.forEach((k, i) => prev.cols[i].push(k));
-    } else if (row.length === 3 && prev && !prev.stacked && prev.row.length === 3) {
-      out[out.length - 1] = { stacked: true, cols: prev.row.map((k, i) => [k, row[i]]) };
-    } else {
-      out.push({ stacked: false, row });
-    }
-  }
-  return out;
-}
+/* Jan 2 2027: the width each card prefers, the least it can be read at and its height, for the
+   shared grid (AnswerGrid.jsx). The report no longer arranges rows or columns of its own. */
+const CELLS = {
+  desk: { span: 12, min: 12 },
+  figures: { span: 12, min: 12, h: 80 },
+  portfolio: { span: 8, min: 7, max: 9, h: 480 },
+  lean: { span: 4, min: 4, h: 470, flow: 0.2 },
+  findings: { span: 6, min: 4, h: 220, flow: 0.8 },
+  similar: { span: 6, min: 4, h: 320 },
+  positions: { span: 6, min: 5, h: 430 },
+  news: { span: 6, min: 4, h: 280, flow: 0.3 },
+};
+const ORDER = Object.keys(CELLS).map((k) => [k]);
 
 export function CongressProfileReport({
   live,
-  rows = [['desk'], ['portfolio', 'findings', 'lean'], ['similar', 'news', 'positions']],
+  rows = ORDER,
   headline = null,
   paragraphs = [],
   findings = [],
@@ -750,6 +752,7 @@ export function CongressProfileReport({
         actions={actions}
       />
     ),
+    figures: <Figures dossier={dossier} />,
     portfolio: <Portfolio dossier={dossier} onTicker={onTicker} />,
     findings: findings.length >= 2 ? <Findings items={findings} /> : null,
     lean: lean ? (
@@ -775,44 +778,17 @@ export function CongressProfileReport({
   return (
     <div className="cpr" role="region" aria-label={`${live.query}: answer`}>
       {notice ? <div className="cpr-notice">{notice}</div> : null}
-      {groupRows(rows).map((block, i) => {
-        if (block.stacked) {
-          /* Nov 22: two rows of three render as three stacked columns, so a short card
-             (Key findings, say) lets the card beneath it (News) rise into the gap. */
-          const cols = block.cols
-            .map((col) => col.filter((k) => cards[k]))
-            .filter((col) => col.length);
-          if (!cols.length) return null;
-          return (
-            <div key={i} className={`cpr-row is-${cols.length} is-triple is-stacked`}>
-              {cols.map((col) => (
-                <div key={col.join('-')} className="cpr-col">
-                  {col.map((k) => (
-                    <div key={k} className={`cpr-cell cpr-cell--${k}`}>
-                      {cards[k]}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          );
-        }
-        const row = block.row;
-        const present = row.filter((k) => cards[k]);
-        if (!present.length) return null;
-        return (
-          <div
-            key={i}
-            className={`cpr-row is-${present.length}${row.length === 3 ? ' is-triple' : ''}`}
-          >
-            {present.map((k) => (
-              <div key={k} className={`cpr-cell cpr-cell--${k}`}>
-                {cards[k]}
-              </div>
-            ))}
-          </div>
-        );
-      })}
+      <AnswerGrid
+        cells={rows
+          .flat()
+          .filter((k) => cards[k] && CELLS[k])
+          .map((k) => ({
+            id: k,
+            ...CELLS[k],
+            className: `cpr-cell cpr-cell--${k}`,
+            node: cards[k],
+          }))}
+      />
     </div>
   );
 }

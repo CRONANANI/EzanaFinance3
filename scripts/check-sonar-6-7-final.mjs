@@ -71,9 +71,10 @@ test('government answers lead with coverage; missing years are missing, not zero
   assert.equal(RB.contractCoverage([{ id: 'rates', title: 'Policy rates' }]), null);
 });
 
-test('valuation cash flow and editor, and the technical price chart, are full width', () => {
+test('the technical price chart is full width; the valuation lead leads a row it shares', () => {
   const src = read('src/lib/sonar/dashboard/valuation-parts.js');
-  assert.match(src, /valuation_cashflow[\s\S]{0,400}wide: 12/);
+  /* Jan 2 2027, the owner's layout directive: the cash flow shares its row with the assumptions. */
+  assert.match(src, /valuation_cashflow: \{[\s\S]{0,200}wide: 8, min: 7/);
   assert.match(read('src/lib/sonar/dashboard/compose.js'), /c\.preferSpan \|\| VISUAL_SPANS/);
   assert.match(
     read('src/components/sonar/research/ResearchBoard.jsx'),
@@ -181,13 +182,17 @@ test('the correlation Desk Summary states computed figures and withholds model n
 
 /* ── release remediation (Nov 30 2026) ─────────────────────────────── */
 
+const { packRows } = await import('../src/lib/sonar/dashboard/layout.js');
 const LV = await import('../src/lib/sonar/dashboard/technical-levels.js');
 
 test('layout: no grid span above its grid, the context cell is a 6-column mid span', () => {
   const src = read('src/components/sonar/research/ResearchBoard.jsx');
-  assert.match(src, /\['additional-context', \{ wide: 12, mid: 6 \}\]/);
-  assert.match(src, /'--srb-span': clampSpan\(spans\.get\(c\.id\)\?\.wide, 12\)/);
-  assert.match(src, /'--srb-span-mid': clampSpan\(spans\.get\(c\.id\)\?\.mid, 6\)/);
+  assert.match(src, /id: 'additional-context', span: 12, mid: 6/);
+  /* Jan 2 2027: the spans come from the shared grid's packing, which never passes its own columns. */
+  for (const p of packRows(
+    [13, 40, 0, 6].map((span, i) => ({ id: `c${i}`, span, min: span, h: 200 })),
+  ))
+    assert.ok(p.span >= 1 && p.span <= 12);
   assert.doesNotMatch(src, /mid: 12/);
   /* The technical x-axis label near the right edge ends at its tick. */
   assert.match(

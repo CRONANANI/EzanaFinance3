@@ -62,7 +62,9 @@ export default function DashboardLayout({ children }) {
   const isMarketAnalysisFullscreen = pathname === '/market-analysis';
   /* /sonar renders the datasets Sonar full bleed, like /market-analysis, but
      without the market-analysis body class. */
-  const isSonarStage = pathname === '/sonar';
+  /* Jan 2 2027: a stored answer opens on the same page as a live one, margins included. */
+  const isSonarStage =
+    pathname === '/sonar' || /^\/sonar\/(?:history|saved)\/[^/]+$/.test(pathname || '');
   const isEchoArticle =
     !!pathname &&
     pathname.startsWith('/ezana-echo/') &&

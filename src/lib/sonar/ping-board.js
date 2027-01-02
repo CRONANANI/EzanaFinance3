@@ -116,18 +116,18 @@ export function pingKpis(live) {
         ? {
             id: 'pe',
             icon: 'bi-calculator',
-            value: f.peTtm.toFixed(2),
+            value: f.peTtm > 0 ? f.peTtm.toFixed(2) : 'Not meaningful',
             label: 'P/E, trailing 12 months',
-            sub: null,
+            sub: f.peTtm > 0 ? null : 'Earnings are not positive',
           }
         : null,
       num(f.evToEbitdaTtm)
         ? {
             id: 'ev',
             icon: 'bi-graph-up',
-            value: f.evToEbitdaTtm.toFixed(2),
+            value: f.evToEbitdaTtm > 0 ? f.evToEbitdaTtm.toFixed(2) : 'Not meaningful',
             label: 'EV/EBITDA, trailing 12 months',
-            sub: null,
+            sub: f.evToEbitdaTtm > 0 ? null : 'EBITDA or enterprise value is not positive',
           }
         : null,
     ].filter(Boolean);
@@ -144,20 +144,6 @@ export function pingKpis(live) {
  */
 export const LEAD_VISUAL_KINDS = new Set(['insider_buying', 'company_events']);
 export const leadsWithVisual = (live) => LEAD_VISUAL_KINDS.has(live?.dossier?.kind);
-
-/** The top matches snapshot: the first five dataset evidence rows, compact. */
-export function topMatches(live, n = 5) {
-  return datasetEvidence(live)
-    .slice(0, n)
-    .map((r) => ({
-      id: r.id,
-      chip: r.chip,
-      title: r.title,
-      summary: r.summary,
-      href: r.href,
-      external: Boolean(r.external),
-    }));
-}
 
 /* ------------------------------------------------------------------ company answer */
 

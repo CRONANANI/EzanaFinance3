@@ -5,7 +5,7 @@
  *   -> candidate cards (everything the research and the deterministic models produced)
  *   -> data-shape inspection and grammar checks (grammar.js)
  *   -> scoring, redundancy and budget -> selected and rejected cards, each with a reason
- *   -> reading order and spans (layout.js packBento: height-aware, reading order kept)
+ *   -> reading order and spans (layout.js packRows: height-aware, reading order kept)
  *   -> a versioned, validated dashboard specification
  *
  * The composer is downstream of the research engine and never changes evidence or numbers:
@@ -29,9 +29,12 @@ import {
 } from './grammar.js';
 import { classifyTasks, THEME_LABELS } from './tasks.js';
 import { VALUATION_PARTS, isValuationPart, selectValuationParts } from './valuation-parts.js';
-import { estimateHeight, packBento } from './layout.js';
-import { inReadingOrder, regionsOf } from './skeleton.js';
+import { estimateHeight, packRows } from './layout.js';
+import { bandsOf, inReadingOrder, regionsOf } from './skeleton.js';
 import { OWNED_LEGACY_TYPES, ownerOf, relevanceOf, visualDomain } from './ownership.js';
+
+/* How much of a card is text, which needs more height as it gets narrower. */
+const FLOW = { findings: 0.8, research_team: 0.6, methodology: 0.5, sources: 0.2, gaps: 0.7 };
 
 export const DASHBOARD_VERSION = 'sonar-dashboard-6.7';
 
@@ -360,7 +363,10 @@ export function composeDashboard({
       continue;
     }
     seen.add(sig);
-    const vs = c.preferSpan || VISUAL_SPANS[c.rep] || CARD_TYPES.visual.span;
+    let vs = c.preferSpan || VISUAL_SPANS[c.rep] || CARD_TYPES.visual.span;
+    /* A table of a few columns does not need the row to itself. */
+    const columns = c.rep === 'table' ? c.vis?.columns?.length || 0 : 0;
+    if (!c.preferSpan && columns > 0 && columns <= 4) vs = { ...vs, wide: 6 };
     selected.push({
       ...c,
       group: CARD_TYPES.visual.group,
@@ -456,29 +462,42 @@ export function composeDashboard({
         lead.span = { ...lead.span, wide: 6 };
         next.span = { ...next.span, wide: 6 };
       }
-    } else if (lead.span.wide < 12) lead.span = { ...lead.span, wide: 12 };
+    } else if (lead.span.wide < 8) lead.span = { ...lead.span, wide: 8 };
+  }
+  /* What answers the question is the widest card of its row, whatever stands beside it. */
+  const answers = selected.find((c) => regions.get(c.id) === 'primary');
+  if (answers) {
+    const s = answers.span || CARD_TYPES[answers.type].span;
+    answers.span = { ...s, wide: Math.max(s.wide, 7), min: Math.max(s.min || 0, 7) };
   }
   const cellsForPacking = selected.map((c) => {
     const s = c.span || CARD_TYPES[c.type].span;
-    return { id: c.id, span: s.wide, min: s.min, mid: s.mid, h: estimateHeight(c) };
+    return {
+      id: c.id,
+      span: s.wide,
+      min: s.min,
+      mid: s.mid,
+      /* Supporting detail is one closed line. */
+      h: c.supporting ? 40 : estimateHeight(c),
+      flow: c.flow ?? FLOW[c.type] ?? 0,
+    };
   });
-  /* Height-aware bento packing (layout.js): reading order kept, short cards stack beside a
-     tall one or keep their natural height. The mid grid keeps plain rows. */
+  /* Which cards share a row (layout.js): by content, and always in reading order. The analysis and what it means
+     are packed together, so an explanation can stand beside the chart it explains. The answer, its figures and
+     the evidence keep rows of their own. */
   const wide = new Map();
   const mid = new Map();
-  /* Each part is its own grid, so no card of one shares a row with a card of the next. */
   let rowsBefore = 0;
-  for (const region of new Set(cellsForPacking.map((c) => regions.get(c.id)))) {
-    const part = cellsForPacking.filter((c) => regions.get(c.id) === region);
+  for (const band of bandsOf(cellsForPacking, regions)) {
     let last = rowsBefore;
-    for (const r of packBento(part, 12)) {
-      const row = Number.isInteger(r.row) ? r.row + rowsBefore : r.row;
-      if (Number.isInteger(row)) last = Math.max(last, row + (r.rowSpan || 1));
+    for (const r of packRows(band)) {
+      const row = r.row + rowsBefore;
+      last = Math.max(last, row + 1);
       wide.set(r.id, { ...r, row });
     }
     rowsBefore = last;
     for (const r of packDetailRows(
-      part.map((c) => ({
+      band.map((c) => ({
         id: c.id,
         span: c.mid || Math.max(3, Math.round(c.span / 2)),
         min: c.mid || Math.max(3, Math.round((c.min || c.span) / 2)),
@@ -488,6 +507,9 @@ export function composeDashboard({
       mid.set(r.id, r);
   }
 
+  const fit = new Map(
+    cellsForPacking.map(({ id, span, min, h, flow }) => [id, { span, min, h, flow }]),
+  );
   const cards = selected.map((c) => {
     const def = CARD_TYPES[c.type];
     const w = wide.get(c.id);
@@ -500,13 +522,14 @@ export function composeDashboard({
       representation: c.rep || null,
       priority: c.priority,
       row: w?.row ?? null,
-      rowSpan: w?.rowSpan ?? 1,
-      natural: Boolean(w?.natural),
-      stacked: Boolean(w?.stacked),
+      /* Cards with the same one share a column of the row (AnswerGrid.jsx). */
+      stack: w?.stack || null,
       supporting: Boolean(c.supporting),
       componentId: c.componentId || null,
       indicators: c.indicators || null,
-      estHeight: cellsForPacking.find((x) => x.id === c.id)?.h ?? null,
+      estHeight: fit.get(c.id)?.h ?? null,
+      /* What the card asked for, so the page can share the rows out again when another turns out empty. */
+      fit: fit.get(c.id),
       span: { wide: w?.span ?? 12, mid: mid.get(c.id)?.span ?? 6, min: (c.span || def.span).min },
       minHeight: c.minHeight ?? def.minHeight,
       layout: c.layout || null,
@@ -559,6 +582,7 @@ export function validateDashboardSpec(spec) {
     errors.push('the Desk Summary must be first');
   const ids = new Set();
   const rowSums = new Map();
+  const stacks = new Set();
   for (const c of cards) {
     if (!c?.id) errors.push('card without id');
     else if (ids.has(c.id)) errors.push(`duplicate card id ${c.id}`);
@@ -573,11 +597,10 @@ export function validateDashboardSpec(spec) {
     if (c?.type === 'visual' && !REPRESENTATIONS[c.representation])
       errors.push(`unknown representation on ${c?.id}`);
     if (!c?.reason) errors.push(`no selection reason on ${c?.id}`);
-    const rs = Number.isInteger(c?.rowSpan) && c.rowSpan > 1 ? c.rowSpan : 1;
-    if (rs > 2) errors.push(`row span over 2 on ${c?.id}`);
-    if (Number.isInteger(c?.row))
-      for (let k = 0; k < rs; k += 1)
-        rowSums.set(c.row + k, (rowSums.get(c.row + k) || 0) + (w || 0));
+    /* A stack is one column, however many cards are in it. */
+    if (Number.isInteger(c?.row) && !(c.stack && stacks.has(c.stack)))
+      rowSums.set(c.row, (rowSums.get(c.row) || 0) + (w || 0));
+    if (c?.stack) stacks.add(c.stack);
   }
   for (const [row, sum] of rowSums)
     if (sum !== 12) errors.push(`row ${row} spans ${sum} of 12 columns`);

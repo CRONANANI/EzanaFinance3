@@ -6,7 +6,7 @@
    than colour, written once for every Sonar surface so no research scenario needs its own
    light stylesheet:
 
-     1. the research workspace: one shared outer gutter, equal on both sides;
+     1. the research workspace (now sonar-shell.css);
      2. the dotted backdrop: one layer, quieter behind research than on the homepage;
      3. card material: translucent white, plot areas and overlays more opaque;
      4. the Key Intelligence Metrics strip at about half its former height;
@@ -15,46 +15,7 @@
    docs/sonar/design/SONAR_WHITE_THEME.md explains each choice and records the measurements.
    Tokens only. */
 
-/* ── 1. Workspace: left gutter | research menu | gap | research | right gutter ──────────
-   The run used to be capped at the app envelope while the answer frame broke out of it
-   by a different amount on each side (the menu hung in the left margin, the canvas reached
-   a fifth further right), so the outer margins differed: 24px and 121px at 1920px wide.
-   Now the run itself carries one responsive gutter on both sides and the frame stays inside
-   it; the research column takes all the width between the menu and the right gutter. On an
-   ultrawide screen the workspace stops at --sonar-workspace-max and centres, so the two
-   gutters grow together. */
-html .sdr-run.sonar-theme {
-  --sonar-page-gutter: clamp(20px, 2.5vw, 48px);
-  --sonar-column-gap: 24px;
-  --sonar-workspace-max: 2200px;
-  width: 100%;
-  max-width: var(--sonar-workspace-max);
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: var(--sonar-page-gutter);
-  padding-right: var(--sonar-page-gutter);
-  box-sizing: border-box;
-}
-/* Inside a padded app page (not the fullscreen /sonar stage) the page already has its
-   gutter; the run fills it. */
-html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.sonar-theme {
-  max-width: none;
-  padding-left: 0;
-  padding-right: 0;
-}
-@media (min-width: 1180px) {
-  .sonar-theme .san.san--wide {
-    width: 100%;
-    margin-left: 0;
-    margin-right: 0;
-  }
-}
-.sonar-theme .san {
-  --san-nav-gap: var(--sonar-column-gap, 24px);
-}
-.sonar-theme .san .san-body {
-  min-width: 0;
-}
+/* ── 1. Workspace: margins, columns and rhythm are in sonar-shell.css, for every answer ── */
 
 /* ── 2. The dotted backdrop ────────────────────────────────────────────────────────────
    One layer at a time. A research answer brings its own fixed backdrop (SonarSkeleton,
@@ -284,9 +245,6 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
 
    One quiet ground lies behind the whole board, so a backdrop dot never sits behind a figure. */
 .sonar-theme .srb {
-  --sonar-row-gap: 40px;
-  --sonar-col-gap: 24px;
-  --sonar-head-gap: 16px;
   --sonar-research-card-gap: var(--sonar-col-gap);
   --sonar-gap: var(--sonar-col-gap);
   --sonar-pad: 0;
@@ -302,10 +260,6 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
   z-index: -1;
   background: var(--sonar-plot-background);
   pointer-events: none;
-}
-.sonar-theme .srb .srb-grid {
-  gap: var(--sonar-row-gap) var(--sonar-col-gap);
-  align-items: start;
 }
 .sonar-theme .srb .srb-cell {
   gap: 24px;
@@ -340,8 +294,7 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
 }
 /* Headings: the app's section title. The role's round icon and the spaced capitals said nothing
    the words do not. */
-.sonar-theme .srb .sonar-card__icon,
-.sonar-theme .srb .sds-tile {
+.sonar-theme .srb .sonar-card__icon {
   display: none;
 }
 .sonar-theme .srb :is(.srb-eyebrow, .srb-eyebrow-h)[class*='role-'],
@@ -355,14 +308,6 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
   letter-spacing: -0.01em;
   text-transform: none;
   color: var(--text-primary) !important;
-}
-.sonar-theme .srb .sds-eyebrow {
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text-muted);
 }
 
 .sonar-theme .srb :is(.sds-label, .srb-minihead, .sxb-kicker, .srl-view, .srl-meta) {
@@ -394,17 +339,6 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
 }
 
 /* The figures under the answer keep the app's own look (ds.css). */
-/* One figure stands under the answer it belongs to, not in the middle of an empty row. */
-.sonar-theme .srb .srb-figures:has(> :only-child) {
-  --smetric-cols: 4;
-}
-.sonar-theme .srb .srb-figures > :only-child {
-  align-items: flex-start;
-  text-align: left;
-}
-.sonar-theme .srb .srb-kpi-row {
-  margin-top: 8px;
-}
 
 /* Findings: two columns of a headline and its explanation, no chip and no panel. */
 .sonar-theme .srb .srb-findings {
@@ -449,15 +383,14 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
 .sonar-theme .srb .srb-flags > summary:is(:hover, :focus-visible) {
   color: var(--emerald-text);
 }
-@container srb (min-width: 900px) {
+/* Two columns where the section itself is wide, and one where it shares its row. */
+.srb .srb-cell--findings {
+  container: srb-part / inline-size;
+}
+@container srb-part (min-width: 900px) {
   .sonar-theme .srb .srb-findings:has(> :nth-child(2)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-/* A findings section that shares its row stays in one column. */
-.sonar-theme .srb .srb-cell[style*='--srb-span: 7'] .srb-findings,
-.sonar-theme .srb .srb-cell[style*='--srb-span: 8'] .srb-findings {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Method: two columns of label and text, small, after everything that was found. */
@@ -474,7 +407,7 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
   display: none;
 }
 @container srb (min-width: 900px) {
-  .sonar-theme .srb .srb-cell[style*='--srb-span: 12'] .srb-lines {
+  .sonar-theme .srb .srb-lines {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -558,11 +491,6 @@ html .dashboard-main-content:not(.dashboard-main-content--fullscreen) .sdr-run.s
 @container srb (min-width: 900px) {
   .sonar-theme .srb .srb-suggest-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 760px) {
-  .sonar-theme .srb {
-    --sonar-row-gap: 32px;
   }
 }
 /* A reader who asked for more contrast gets the edges back. */

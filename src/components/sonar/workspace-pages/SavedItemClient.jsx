@@ -15,6 +15,7 @@ import { SonarSaveActions } from '../SonarSaveActions';
 import { SavedAnswerView } from './SavedAnswerView';
 import SonarAdaptiveReport from '../adaptive/SonarAdaptiveReport';
 import { dateLabel } from './ResearchWorkspaceShell';
+import { StoredAnswerPage } from './StoredAnswerPage';
 import './research-workspace.css';
 
 export default function SavedItemClient({ id }) {
@@ -56,19 +57,26 @@ export default function SavedItemClient({ id }) {
     window.location.assign(`/sonar?q=${encodeURIComponent(String(q || '').slice(0, 600))}`);
   };
 
-  if (state === 'loading') return <p className="srw-note srw-pad">Loading.</p>;
+  if (state === 'loading')
+    return (
+      <StoredAnswerPage>
+        <p className="srw-note srw-pad">Loading.</p>
+      </StoredAnswerPage>
+    );
   if (state !== 'ready') {
     return (
-      <div className="srw-pad">
-        <p className="srw-empty">
-          {state === 'missing'
-            ? 'This saved research is not in your account.'
-            : 'This saved research is not available right now.'}
-        </p>
-        <Link className="srw-btn" href="/sonar/saved">
-          Back to saved research
-        </Link>
-      </div>
+      <StoredAnswerPage>
+        <div className="srw-pad">
+          <p className="srw-empty">
+            {state === 'missing'
+              ? 'This saved research is not in your account.'
+              : 'This saved research is not available right now.'}
+          </p>
+          <Link className="srw-btn" href="/sonar/saved">
+            Back to saved research
+          </Link>
+        </div>
+      </StoredAnswerPage>
     );
   }
   const actions = (
@@ -80,7 +88,7 @@ export default function SavedItemClient({ id }) {
     />
   );
   return (
-    <div className="srw-saved">
+    <StoredAnswerPage>
       <div className="srw-saved-bar">
         <Link className="srw-btn" href="/sonar/saved">
           <i className="bi bi-arrow-left" aria-hidden="true" />
@@ -104,17 +112,15 @@ export default function SavedItemClient({ id }) {
       ) : adaptive ? (
         /* A saved adaptive answer reopens in the layout it was saved in. It is read-only:
            a new question or a follow-up leaves for Sonar and runs there as live research. */
-        <div className="sdr-run sonar-theme">
-          <SonarAdaptiveReport
-            report={adaptive}
-            onPing={runInSonar}
-            onFollowUp={runInSonar}
-            actions={actions}
-          />
-        </div>
+        <SonarAdaptiveReport
+          report={adaptive}
+          onPing={runInSonar}
+          onFollowUp={runInSonar}
+          actions={actions}
+        />
       ) : (
         <SavedAnswerView snapshot={item.snapshot} actions={actions} />
       )}
-    </div>
+    </StoredAnswerPage>
   );
 }

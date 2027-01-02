@@ -85,7 +85,7 @@ Rules for the navigation:
 ## Rules that never change
 
 - **Sonar card rule:** no outlines and no borders. Cards are a panel surface with a soft shadow, and tiles inside a card use a row tint.
-- Every row is packed edge to edge (`boardSpans` and `packDetailRows`). There is never a lone narrow column beside empty space.
+- Every row is packed edge to edge by the grid all answers share (`AnswerGrid.jsx`). There is never a lone narrow column beside empty space.
 - 12 columns wide, 6 at mid width, 1 on a phone, keyed off the board's own width with container queries.
 - Tokens only: no hex, radii from the scale, mono for numbers, sans for prose, Bootstrap Icons.
 - No em dashes. Findings only, never advice. Every figure comes from the answer's data, and any derived figure says what it is calculated from.

@@ -215,6 +215,9 @@ function assumptionsOf(studies) {
     : null;
 }
 
+/** One study that could not be worked out, as a sentence. */
+export const missingLine = (m) => `${m.title} was not calculated: ${m.why}`;
+
 /**
  * @param {object} forward  the run's `forward` panel
  * @returns {{ components: object[], hypothetical: boolean }}
@@ -272,22 +275,17 @@ export function forwardComponents(forward) {
       ...rests,
       sources: [...new Set(ran.flatMap((s) => s.sources))],
     });
-  for (const s of studies.filter((x) => x.status === 'none'))
-    out.push({
-      id: `not_calculated_${s.id}`,
-      type: 'records',
-      title: s.title,
-      unit: null,
-      noun: 'lines',
-      note: null,
-      rows: [{ key: 'why', label: 'Not calculated', text: s.why, status: null }],
-      total: 1,
-      shown: 1,
-      sources: [],
-    });
-  const say = [...list(forward?.refused), ...list(forward?.left), forward?.signals?.text].filter(
-    Boolean,
-  );
+  /* What could not be worked out is a sentence beside what could, and never a section of its own (Jan 2 2027).
+     The caller places it when no study of this kind was drawn. */
+  const missing = studies
+    .filter((x) => x.status === 'none' && x.why)
+    .map((x) => ({ title: x.title, why: x.why }));
+  const say = [
+    ...list(forward?.refused),
+    ...list(forward?.left),
+    forward?.signals?.text,
+    ...missing.map(missingLine),
+  ].filter(Boolean);
   if (say.length && out.length) {
     const at = Math.max(
       0,
@@ -297,6 +295,7 @@ export function forwardComponents(forward) {
   }
   return {
     components: out,
+    missing: out.length ? [] : missing,
     hypothetical: ran.some((s) => list(s.outputs).some((o) => o.kind === 'hypothetical')),
   };
 }

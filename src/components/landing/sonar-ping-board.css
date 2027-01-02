@@ -89,57 +89,6 @@
 }
 
 /* KPI strip. */
-.snr-board .snr-pb-kpis {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-@container snr-board (min-width: 680px) {
-  .snr-board .snr-pb-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@container snr-board (min-width: 1080px) {
-  .snr-board .snr-pb-kpis {
-    grid-template-columns: repeat(var(--pb-kpis, 4), minmax(0, 1fr));
-  }
-}
-.snr-board .snr-pb-kpi {
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 16px 18px;
-}
-.snr-board .snr-pb-kpi-ico {
-  font-size: 1.25rem;
-  color: var(--snr-mint);
-}
-.snr-board .snr-pb-kpi-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.snr-board .snr-pb-kpi-value {
-  font-family: var(--snr-font-mono);
-  font-size: var(--type-value-lg-size);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-  color: var(--snr-text);
-}
-.snr-board .snr-pb-kpi-label {
-  font-size: var(--type-caption-size);
-  color: var(--snr-text);
-}
-.snr-board .snr-pb-kpi-sub {
-  font-size: var(--type-micro-size);
-  color: var(--snr-text-faint);
-}
-
 /* Charts and data: the ping's own cards, two across on a wide board; an odd last card takes
    the whole row, never half of it. Each card keeps its own panel (no border). */
 .snr-board .snr-pb-visual:focus {

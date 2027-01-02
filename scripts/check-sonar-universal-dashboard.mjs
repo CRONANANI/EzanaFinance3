@@ -61,9 +61,15 @@ test('the key measures follow the answer, and only figures about the subject are
     REGIONS.slice(0, 3).map((r) => r.id),
     ['answer', 'metrics', 'primary'],
   );
-  assert.match(rb, /r\.id === 'metrics' \? \(\s*<div className="srb-kpi-row"/);
+  assert.match(rb, /b\.id === 'metrics' \? \(\s*<div className="srb-kpi-row"/);
   assert.match(rb, /metrics: quartet\.length > 0/);
-  assert.match(rb, /<SummaryMetrics label="Key measures"/, "the app's own summary metrics");
+  /* Jan 2 2027: one strip for every kind of answer (AnswerFigures.jsx). */
+  assert.match(rb, /<AnswerFigures\b/);
+  assert.match(
+    read('src/components/sonar/AnswerFigures.jsx'),
+    /<SummaryMetrics label=\{label\}/,
+    "the app's own summary metrics",
+  );
   assert.match(rb, /false\n\s*\? \{ id: 'kpis'/, 'no generic KPI strip inside the grid');
   const q = RB.kpiQuartet({
     kpis: RB.boardKpis({
@@ -145,17 +151,20 @@ test('Microsoft DCF: the approved rows, visible, right after the Desk Summary', 
   const row = (id) => by[id].row;
   assert.equal(sp.cards[0].id, 'exec');
   assert.equal(sp.cards[1].id, 'valuation-cashflow', 'the primary chart follows the Desk Summary');
-  /* Sonar 6.7 final (benchmark 03): the cash-flow chart is the full-width lead and the
-     assumptions are a full-width inputs row (no stranded third-width card). */
-  assert.equal(by['valuation-cashflow'].span.wide, 12);
-  assert.equal(by['valuation-editor'].span.wide, 12);
+  /* Jan 2 2027, the owner's layout directive: the assumptions stand beside the cash-flow chart they drive. A full
+     row each left half of the page empty. */
+  assert.ok(by['valuation-cashflow'].span.wide >= 7);
+  assert.equal(row('valuation-cashflow'), row('valuation-editor'));
   assert.ok(row('valuation-cashflow') < row('valuation-capex'), 'cash flow leads');
   assert.equal(by['valuation-capex'].span.wide, 6);
   assert.equal(by['valuation-sensitivity'].span.wide, 6);
   assert.equal(row('valuation-capex'), row('valuation-sensitivity'));
+  /* The short cards share rows or stand under a neighbour. None is a narrow card alone in its row. */
   for (const id of ['valuation-scenario_tiles', 'valuation-bridge', 'valuation-terminal'])
-    assert.equal(by[id].span.wide, 4, id);
-  assert.equal(row('valuation-scenario_tiles'), row('valuation-terminal'));
+    assert.ok(
+      by[id].stack || sp.cards.filter((c) => c.row === row(id)).length > 1,
+      `${id} is not alone`,
+    );
   for (const id of ['valuation-forecast', 'valuation-scenarios', 'valuation-assumptions'])
     assert.equal(by[id].supporting, true, `${id} is collapsed model detail`);
   for (const t of ['valuation-kpis', 'valuation-summary'])

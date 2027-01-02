@@ -27,13 +27,6 @@
   container: snr-board / inline-size;
 }
 
-.snr-board .snr-bd-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
-}
-
 .snr-board .snr-bd-cell {
   display: flex;
   flex-direction: column;
@@ -50,23 +43,6 @@
 /* The dataset cards' wrapper only exists to watch for content; it adds no box. */
 .snr-board .snr-bd-extra {
   display: contents;
-}
-
-@container snr-board (min-width: 680px) {
-  .snr-board .snr-bd-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .snr-board .snr-bd-cell {
-    grid-column: span var(--bd-span-mid, 6);
-  }
-}
-@container snr-board (min-width: 1080px) {
-  .snr-board .snr-bd-grid {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-  }
-  .snr-board .snr-bd-cell {
-    grid-column: span var(--bd-span, 12);
-  }
 }
 
 /* ── cards ────────────────────────────────────────────────────────────── */
@@ -117,7 +93,7 @@
   flex: 1 1 auto;
 }
 
-/* Section headings: mono caps in mint, an icon before. */
+/* Section headings. On the white page they are the app's section title (sonar-shell.css). */
 .snr-board .snr-bd-eyebrow {
   display: flex;
   align-items: center;
@@ -128,7 +104,7 @@
   font-weight: 600;
   letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
-  color: var(--snr-mint) !important;
+  color: var(--text-primary) !important;
 }
 .snr-board .snr-bd-eyebrow .bi {
   font-size: 0.95rem;

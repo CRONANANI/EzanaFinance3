@@ -164,8 +164,9 @@ test('executive answer: the headline is the title, with a meta line and key take
   );
   assert.match(rb, /question="Research answer"/);
   assert.match(rb, /className="srb-exec-meta"/);
-  assert.match(rb, /bullets\.map\(\(b\) => b\.text\)/);
-  assert.match(read('src/components/sonar/SonarDeskSummary.jsx'), /Key takeaways/);
+  /* Jan 2 2027: the key points are a card beside the charts, and only when no finding says them. */
+  assert.match(rb, /boardBullets\(report, rank\)\.map\(\(b\) => b\.text\)/);
+  assert.match(rb, /<KeyPoints items=\{points\} \/>/);
   assert.ok(!rb.includes('—'), 'no em dash');
 });
 
@@ -174,7 +175,11 @@ test('executive answer: the headline is the title, with a meta line and key take
 test("key measures: the shared summary metric, no tile of the board's own", () => {
   const css = read('src/components/sonar/research/research-board.css');
   const rb = read('src/components/sonar/research/ResearchBoard.jsx');
-  assert.match(rb, /from '@\/components\/ds\/SummaryMetric'/);
+  assert.match(rb, /from '@\/components\/sonar\/AnswerFigures'/);
+  assert.match(
+    read('src/components/sonar/AnswerFigures.jsx'),
+    /from '@\/components\/ds\/SummaryMetric'/,
+  );
   assert.doesNotMatch(css, /\.srb-kpi \{/, 'no private tile');
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'no hex');
 });

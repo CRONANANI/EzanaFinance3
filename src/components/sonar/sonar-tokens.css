@@ -173,7 +173,7 @@
 /* Phones: 8px gaps and 12 to 14px card padding. Set on the board's descendants, because a
    container query cannot restyle the container (.srb) itself. */
 @container srb (max-width: 679px) {
-  .srb .srb-grid,
+  .srb .sag,
   .srb .srb-card,
   .srb .srb-stack,
   .srb .vsn-card {

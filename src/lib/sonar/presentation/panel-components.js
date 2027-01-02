@@ -14,7 +14,7 @@
 import { axisEnd, barsOf, ok, pct } from './answer-primitives.js';
 import { figureContract } from '../finance/figure-contract.js';
 import { formatFigure } from './contracts.js';
-import { forwardComponents } from './forward-components.js';
+import { forwardComponents, missingLine } from './forward-components.js';
 
 const num = (x) => (x == null || x === '' || !Number.isFinite(Number(x)) ? null : Number(x));
 const usd = (x) => formatFigure(x, 'USD', { compact: true });
@@ -1204,6 +1204,34 @@ export function panelComponents(
     if (at >= 0) charts.splice(at, 1);
   }
   const facts = got.filter(Boolean);
+  /* A study that could not be worked out is a line under the analysis it belongs with. Only when nothing at all
+     was drawn does it stand alone, because then it is the answer. */
+  if (made.missing?.length) {
+    const beside = charts.length ? charts : facts;
+    if (beside.length)
+      beside[0] = {
+        ...beside[0],
+        note: [beside[0].note, ...made.missing.map(missingLine)].filter(Boolean).join(' '),
+      };
+    else
+      forward.push({
+        id: 'not_calculated',
+        type: 'records',
+        title: 'What could not be calculated',
+        unit: null,
+        noun: 'lines',
+        note: null,
+        rows: made.missing.map((m) => ({
+          key: m.title,
+          label: m.title,
+          text: m.why,
+          status: null,
+        })),
+        total: made.missing.length,
+        shown: 3,
+        sources: [],
+      });
+  }
   const notDrawn = [
     ...new Set(
       Object.keys(p)

@@ -471,7 +471,9 @@ test('board wiring: /datasets only, the belt above, no borders on any board card
   /* The dataset cards fetch on their own; until they land (or when none match) their cell
      stays mounted but leaves the packing, so it never holds half a row open. */
   assert.match(board, /hidden: !news && !extraFilled/);
-  assert.match(board, /boardSpans\(cells\.filter\(\(c\) => !c\.hidden\)\)/);
+  /* Jan 2 2027: packed by the grid every answer shares, which leaves hidden cells out. */
+  assert.match(board, /<AnswerGrid\b/);
+  assert.match(read('src/components/sonar/AnswerGrid.jsx'), /!out\.has\(c\.id\) && !c\.hidden/);
   assert.match(
     read('src/components/landing/sonar-country-board.css'),
     /\.snr-bd-cell\[hidden\]\s*\{\s*display: none;/,

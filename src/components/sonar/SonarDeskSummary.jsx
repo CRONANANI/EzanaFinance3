@@ -8,9 +8,9 @@
  *   header   icon tile, "Desk summary", "Data as of" when the data has its own date, and
  *            `actions` (Save, Share and More) in a compact area on the same row.
  *   body     one full-width column (Dec 13 2026): the notice, the headline, the summary
- *            (citation markers jump to the sources), a short Key takeaways list (two or more,
- *            else none), anything the board keeps under it, then Market Context for one
- *            listed company.
+ *            (citation markers jump to the sources) in one or two short paragraphs, and anything the
+ *            board keeps under it. Jan 2 2027: the list of takeaways and the market chart are cards of
+ *            their own beside the analysis (KeyPoints.jsx), so the first chart is near the top.
  *   footer   the board's own actions (deep research, remaining pings).
  *   evidence the "Evidence & sources (N)" control sits in the header (Dec 14 2026; N is the
  *            deduplicated count the board passes). It opens the evidence list on demand,
@@ -24,17 +24,10 @@
  */
 
 import { useId, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { VisuallyHidden } from '@/components/ds';
 import { splitCitations } from '@/lib/sonar/ping-board';
-import { dayLabel, takeawayStatus } from '@/lib/sonar/desk-summary';
+import { dayLabel } from '@/lib/sonar/desk-summary';
 import './sonar-desk-summary.css';
-
-/* Below the headline: loaded on demand, its height reserved by .sds-mc-slot. */
-const SonarMarketContext = dynamic(() => import('./SonarMarketContext'), {
-  ssr: false,
-  loading: () => <div className="sds-mc-wait" aria-hidden="true" />,
-});
 
 /** Citation markers as small links to the sources section. */
 export function Cited({ text }) {
@@ -55,26 +48,6 @@ function scrollToSources(e) {
   e.preventDefault();
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-}
-
-function Takeaways({ items }) {
-  const id = useId();
-  if (!items || items.length < 2) return null;
-  return (
-    <section className="sds-card sds-card--takeaways" aria-labelledby={id}>
-      <h3 id={id} className="sds-label">
-        <i className="bi bi-lightbulb" aria-hidden="true" />
-        Key takeaways
-      </h3>
-      <ul className="sds-takeaways">
-        {items.map((t, i) => (
-          <li key={i} data-status={takeawayStatus(t)}>
-            <Cited text={t} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
 }
 
 function SourceList({ rows }) {
@@ -167,9 +140,7 @@ function EvidenceControl({ rows, count, open, onToggle, panelId }) {
  * more        paragraphs kept behind "More from the brief"
  * after       anything the board keeps under the summary (limits, a details block)
  * footer      the board's actions row (deep research, charts link, remaining pings)
- * takeaways   strings; fewer than two renders no card
  * sources     rows from deskSourceRows(); sourceCount the true (deduplicated) total
- * market      { symbol, benchmark: { symbol, label } } for one listed company, else null
  */
 export function SonarDeskSummary({
   mode = 'quick',
@@ -187,10 +158,8 @@ export function SonarDeskSummary({
   more = [],
   after = null,
   footer = null,
-  takeaways = [],
   sources = [],
   sourceCount = 0,
-  market = null,
   eyebrow = null,
   keyTakeaway = null,
 }) {
@@ -264,12 +233,6 @@ export function SonarDeskSummary({
             </p>
           ) : null}
           {after}
-          <Takeaways items={takeaways} />
-          {market?.symbol ? (
-            <div className="sds-mc-slot">
-              <SonarMarketContext symbol={market.symbol} benchmark={market.benchmark} />
-            </div>
-          ) : null}
         </div>
         {footer ? (
           <div className="sds-foot">

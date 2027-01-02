@@ -31,7 +31,10 @@ Every Sonar answer is one board with a side navigation. The approved mock-ups an
   and the public snapshot whitelist.
 - `src/lib/sonar/market-context.js`: the Market Context card's maths (subject against a benchmark).
 - `src/lib/sonar/research-controls.js`: Research Controls (focus, horizon, data sources).
-- Boards, each a set of cells `{ id, section, span, min, mid?, node }` packed by `boardSpans`:
+- `src/components/sonar/sonar-shell.css`: the margins, width and rhythm of every answer, and the only place they are set.
+- `src/components/sonar/AnswerGrid.jsx` with `packRows` (`src/lib/sonar/dashboard/layout.js`): the one grid.
+  `AnswerFigures.jsx` is the one strip of figures and `KeyPoints.jsx` the one list of further findings.
+- Boards, each a list of cells `{ id, section, span, min, h, flow?, node }` handed to `AnswerGrid`:
   - `SonarCountryBoard` (country intelligence);
   - `SonarPingBoard` (every other quick ping);
   - `ResearchBoard` (standard and deep research).
@@ -45,7 +48,9 @@ Every Sonar answer is one board with a side navigation. The approved mock-ups an
 2. Keep the order of parts in `src/lib/sonar/dashboard/skeleton.js` (`inReadingOrder`, `pageRegions`): desk summary, key
    figures, primary analysis, supporting analysis, interpretation and risks, evidence and methodology, follow-up. A new card
    type is added to `BY_TYPE` only when it is not analysis. A part with nothing to show is left out, link included.
-3. Pack the rows with `boardSpans`. Never leave a lone narrow column.
+3. Hand the cards to `AnswerGrid` in reading order, with a preferred width, a least width and an estimated height. Never write
+   rows, columns, a container, a `max-width` or side padding for one answer type, one company or one person. Run
+   `npm run test:sonar-answer-shell`.
 4. Follow the Sonar card rule: no outlines or borders, tokens only, no em dashes, findings only.
    Data gaps stay visible on free answers.
 5. Add tests in `scripts/check-sonar-answer-sections.mjs` (or the board's own check script), then

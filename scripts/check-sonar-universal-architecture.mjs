@@ -259,7 +259,13 @@ test('Desk Summary: one full-width column, evidence control in the footer', () =
   const d = read('src/components/sonar/SonarDeskSummary.jsx');
   assert.doesNotMatch(d, /useRailPlacement|is-rail-below|sds-side|<aside/);
   const main = d.slice(d.indexOf('className="sds-main"'), d.indexOf('className="sds-foot"'));
-  assert.ok(main.includes('<Takeaways'), 'takeaways under the summary');
+  /* Jan 2 2027, the owner's layout directive: what was found is a card beside the charts (KeyPoints.jsx), so the
+     first chart is near the top of the page. */
+  assert.ok(!/[Tt]akeaways\b.*map/.test(main), 'no list of takeaways in the summary');
+  assert.match(
+    read('src/components/sonar/research/ResearchBoard.jsx'),
+    /<KeyPoints items=\{points\}/,
+  );
   assert.ok(d.includes('Evidence &amp; sources'), 'compact evidence control');
   assert.ok(d.indexOf('className="sds-actions"') < d.indexOf('className="sds-main"'));
   const css = read('src/components/sonar/sonar-desk-summary.css');

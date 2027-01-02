@@ -455,10 +455,16 @@ test('the Desk Summary is one shared component, borderless, tokens only, no em d
   assert.match(mc, /aria-pressed=\{r\.key === active\}/);
   /* Dec 31 2026: no prices for the period means no chart, not a panel that says so. */
   assert.match(mc, /if \(state === 'empty'\) return null;/);
-  assert.match(
-    readSrc('src/components/sonar/SonarDeskSummary.jsx'),
-    /dynamic\(\(\) => import\('\.\/SonarMarketContext'\)/,
-  );
+  /* Jan 2 2027: a card of its own beside the analysis, loaded on demand, and no longer part of the summary. */
+  for (const f of [
+    'src/components/landing/SonarPingBoard.jsx',
+    'src/components/sonar/research/ResearchBoard.jsx',
+  ])
+    assert.match(
+      readSrc(f),
+      /dynamic\(\(\) => import\('@\/components\/sonar\/SonarMarketContext'\)/,
+      f,
+    );
 });
 
 /* ------------------------------------------------------------------ prompt 4: controls */

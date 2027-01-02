@@ -12,7 +12,7 @@
  *   market_comparison      the oil chart at full width, and a same-day benchmark comparison
  *   hormuz_flows           origins, the chokepoint and destinations; one-scope exporter ranking
  *   economic_transmission  the causal chain from the event to the economy
- *   us_impact, gold_markets  side by side when adjacent (GeoPair)
+ *   us_impact, gold_markets
  *   scenario_table         conditions and directional channels, no probabilities
  *   event_timeline         dated, sourced events
  *
@@ -270,11 +270,6 @@ export function GoldMarkets({ s, Cites, sources }) {
       ) : null}
     </div>
   );
-}
-
-/* The economy and gold sit side by side when the report puts them next to each other. */
-export function GeoPair({ children }) {
-  return <div className="sgeo-pair">{children}</div>;
 }
 
 export function ScenarioTable({ s }) {

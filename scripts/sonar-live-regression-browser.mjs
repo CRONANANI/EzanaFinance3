@@ -56,7 +56,7 @@ for (const key of CASES) {
       if (theme === 'light' && ![1440, 390].includes(w)) continue;
       const page = await browser.newPage({ viewport: { width: w, height: 1000 } });
       await page.goto(`${base}/dev/sonar-dashboards?case=${key}`, { waitUntil: 'networkidle' });
-      await page.waitForSelector('.srb-grid', { timeout: 60000 });
+      await page.waitForSelector('.srb .sag', { timeout: 60000 });
       /* A light-mode account: the app is light, the Sonar run forces dark. */
       /* Dark: the app is dark too (the light-mode class removed). */
       await page.evaluate((light) => {
@@ -79,7 +79,7 @@ for (const key of CASES) {
           fail(`${key}@${w} ${theme}: ${c.sel} contrast ${c.ratio} (< 4.5)`);
       const r = await page.evaluate(() => {
         const text = document.body.innerText;
-        const cards = [...document.querySelectorAll('.srb-grid > *')].map((c) => ({
+        const cards = [...document.querySelectorAll('.srb .sag-cell')].map((c) => ({
           id: c.getAttribute('data-card-id') || c.id || '',
           text: c.innerText.slice(0, 80),
         }));

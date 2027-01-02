@@ -123,8 +123,8 @@ export const CARD_TYPES = {
   findings: {
     family: 'evidence',
     group: 5,
-    span: { wide: 7, min: 6, mid: 6 },
-    minHeight: 220,
+    span: { wide: 12, min: 4, mid: 6 },
+    minHeight: 0,
     pinned: true,
     budgeted: false,
     interactions: ['citations', 'feedback'],

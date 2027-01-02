@@ -117,7 +117,8 @@ test('no Sonar surface forces the dark theme any more', () => {
   for (const f of [
     'src/components/sonar/SonarExperience.jsx',
     'src/components/sonar/DeepResearch.jsx',
-    'src/components/sonar/workspace-pages/SavedItemClient.jsx',
+    /* Jan 2 2027: both stored-answer pages open on this one. */
+    'src/components/sonar/workspace-pages/StoredAnswerPage.jsx',
     'src/components/sonar/loading/SonarLoadingState.jsx',
   ])
     assert.match(read(f), /sonar-theme/, f);
@@ -126,11 +127,13 @@ test('no Sonar surface forces the dark theme any more', () => {
 const white = read('src/components/sonar/sonar-white.css');
 
 test('one shared outer gutter, equal on both sides; the frame no longer breaks out', () => {
-  const run = block(white, 'html .sdr-run.sonar-theme {');
+  /* Jan 2 2027, the owner's layout directive: the shell of every answer is one file. */
+  const shell = read('src/components/sonar/sonar-shell.css');
+  const run = block(shell, 'html .sdr-run.sonar-theme,');
   assert.match(run, /padding-left: var\(--sonar-page-gutter\)/);
   assert.match(run, /padding-right: var\(--sonar-page-gutter\)/);
   assert.match(run, /margin-left: auto;\n {2}margin-right: auto;/);
-  const wide = block(white, '  .sonar-theme .san.san--wide {');
+  const wide = block(shell, '  .sonar-theme .san.san--wide {');
   assert.match(wide, /margin-left: 0;/);
   assert.match(wide, /margin-right: 0;/);
 });
