@@ -14,6 +14,8 @@ import { ProfileTab } from './ProfileTab';
 import { WorkTab } from './WorkTab';
 import { CredentialsTab } from './CredentialsTab';
 import { RecommendationsTab } from './RecommendationsTab';
+import { CardTab } from './CardTab';
+import { ConnectionsTab } from './ConnectionsTab';
 import { SharingTab } from './SharingTab';
 import s from './professional.module.css';
 import '@/styles/home-canvas.css';
@@ -23,6 +25,8 @@ const TABS = [
   { value: 'work', label: 'Body of work' },
   { value: 'credentials', label: 'Credentials' },
   { value: 'recommendations', label: 'Recommendations' },
+  { value: 'card', label: 'Ezana Card' },
+  { value: 'connections', label: 'Connections' },
   { value: 'sharing', label: 'Sharing' },
 ];
 
@@ -133,6 +137,8 @@ export function ProfessionalDesk() {
           {tab === 'work' ? <WorkTab {...props} /> : null}
           {tab === 'credentials' ? <CredentialsTab {...props} /> : null}
           {tab === 'recommendations' ? <RecommendationsTab {...props} /> : null}
+          {tab === 'card' ? <CardTab {...props} /> : null}
+          {tab === 'connections' ? <ConnectionsTab /> : null}
           {tab === 'sharing' ? <SharingTab {...props} /> : null}
         </div>
       </>

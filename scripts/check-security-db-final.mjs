@@ -31,6 +31,8 @@ import './check-sonar-lessons.mjs';
 import './check-sonar-calibration.mjs';
 /* SQL 23. */
 import './check-professional-db.mjs';
+/* SQL 24. */
+import './check-professional-network-db.mjs';
 
 const at = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const blocks = (file, head) => {

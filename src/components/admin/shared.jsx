@@ -11,6 +11,7 @@ const PAGES = [
   ['/admin/access', 'Administrators'],
   ['/admin/audit', 'Security log'],
   ['/admin/organizations', 'Organizations'],
+  ['/admin/network', 'Network'],
 ];
 
 export function SecurityNav() {
