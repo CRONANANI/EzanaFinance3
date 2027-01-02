@@ -1,4 +1,4 @@
-import { getCurrentUser } from '@/lib/supabase';
+import { getPageUser } from '@/lib/supabase';
 import { readPage } from '@/lib/professional/server';
 import { ProfessionalView } from '@/components/professional/ProfessionalView';
 import { PrivateLinkPage } from '@/components/professional/PrivateLinkPage';
@@ -21,7 +21,7 @@ export const metadata = {
 export default async function ProfessionalPage({ params }) {
   let page = null;
   try {
-    const viewer = await getCurrentUser();
+    const viewer = await getPageUser();
     page = await readPage({ handle: params.handle, viewerId: viewer?.id || null });
   } catch (e) {
     if (e?.digest) throw e;

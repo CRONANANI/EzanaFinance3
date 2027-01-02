@@ -1,4 +1,4 @@
-import { getCurrentUser } from '@/lib/supabase';
+import { getPageUser } from '@/lib/supabase';
 import { readCard } from '@/lib/professional/network';
 import { EzanaCard } from '@/components/professional/EzanaCard';
 import { CardActions } from '@/components/professional/CardActions';
@@ -22,7 +22,7 @@ export default async function CardPage({ params }) {
   let viewer = null;
   let found = null;
   try {
-    viewer = await getCurrentUser();
+    viewer = await getPageUser();
     found = await readCard(params.code, viewer?.id || null);
   } catch (e) {
     if (e?.digest) throw e;

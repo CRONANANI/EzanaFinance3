@@ -116,6 +116,18 @@ export const ADMIN_OPERATIONS = {
     'partner_invite',
   ),
 
+  /* The Council Directory: listings, claims, pilots, demonstration passes. Never what is in a council. */
+  'councils.list': op(`${A}/councils`, 'GET', 'organizations.manage', 'read', 'council_listing', {
+    auditRead: true,
+  }),
+  'councils.change': op(
+    `${A}/councils`,
+    'POST',
+    'organizations.manage',
+    'sensitive',
+    'council_listing',
+  ),
+
   /* Employers and what each partner may do. Never who can be found, and nobody's profile. */
   'network.list': op(`${A}/network`, 'GET', 'partners.manage', 'read', 'employer', {
     auditRead: true,

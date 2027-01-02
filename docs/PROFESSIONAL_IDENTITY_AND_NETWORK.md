@@ -7,8 +7,8 @@ adds, and where the next one starts. A phase is listed as open only when it is u
 | ----- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | 1     | Professional profile, body of work, attribution, credentials, recommendations                        | Open since January 2, 2027                         |
 | 2a    | The Ezana Card, approved employers, consent to employers, event networking, connections              | Code written and tested. Opens when SQL 24 has run |
-| 2b    | Council directory and profiles, claiming, founding program, public recruitment, demonstrations       | Next                                               |
-| 2c    | Track record, attachments, reporting a recommendation, an independent reviewer                       | After 2b                                           |
+| 2b    | Council directory and profiles, claiming, founding program, public recruitment, demonstrations       | Code written and tested. Opens when SQL 25 has run |
+| 2c    | Track record, attachments, reporting a recommendation, an independent reviewer                       | Next                                               |
 | 3     | Workspaces, channels, work inbox, council search, Research Studio, frozen theses                     | Not started                                        |
 | 4     | Network overview, people, connections, messages, collaborations, Research Exchange, events           | Not started                                        |
 | 5     | Council onboarding, advisors, succession, knowledge base, alumni, opportunities, recruiting pipeline | Not started                                        |
@@ -104,7 +104,36 @@ author's own), hosted games and pitch competition results, blocks (`user_blocks`
 - An account made only to play a competition can connect, but has no inbox until it has full access.
 - A recruiter needs a professional profile to ask to connect, so the other person can see who asks.
 
-## What Phase 2b starts from
+## Phase 2b
 
-- `org_application_forms` and `org_applicants` carry council recruitment inside the app. The public form writes to the same tables.
-- `/council-rankings/[orgId]` is the page to grow into a council's public profile.
+- **Council Directory** (`/councils`, `/councils/<address>`): open to everyone, alphabetical, no rating needed. Three states: verified (Ezana checked
+  who speaks for it), claimed, not claimed. A page that nobody claimed shows a name and a place, says the council has not joined, and carries no
+  result, figure or person, whatever the database holds.
+- **Who keeps a page:** an executive of the linked council, or someone whose claim an administrator accepted. Keeping a page opens nothing in
+  Team Hub. Each part is open to everyone, to signed-in members or to nobody. Names and figures start closed, and a member is named only by themselves.
+- **Founding program** (`/admin/councils`): listings start outside the directory, pilots have dates, a stage and notes, and end within 120 days. A
+  pilot gives no licence: that stays a decision of its own (`organization_licences`).
+- **Public applications** (`/apply/<form>`): the council's own form, from Cohorts. Off until a manager turns the page on, also for a form that is
+  open inside the council. One application for one address. It lands in the council's own list, with blind screening and interviewer rules as they are.
+  The applicant follows it with a private link, and is never told an outcome by Ezana.
+- **Demonstrations** (`/demo`): a pass for one prospect that ends by itself. Five scenes of invented data in the page. It signs nobody in and can
+  read, change or send nothing.
+
+| Piece          | Where                                                                     |
+| -------------- | ------------------------------------------------------------------------- |
+| Who sees what  | `src/lib/councils/model.js` (`councilView` is the only way out)           |
+| Queries, steps | `src/lib/councils/server.js`, `docs/security/sql/25_COUNCIL_DIRECTORY.md` |
+| Routes         | `/api/councils/*`, `/api/admin/councils`                                  |
+| Tests          | `npm run test:councils`                                                   |
+| Switch         | `COUNCIL_DIRECTORY=off`                                                   |
+
+**Known limits.** No file upload on an application: a link instead. No logo or colours on a council's page yet. No events on it. A demonstration
+shows scenes and is not a working copy of the app.
+
+## What Phase 2c starts from
+
+- A track record needs the thesis as it was written (`mock_theses`, `org_pitches` with its dates) and the council's permission for its outcome. What
+  is missing is shown as not available, and the original is never rewritten.
+- Attachments need a bucket of their own for published copies. A council's private file never gets a public address.
+- A recommendation can be reported through the existing moderation queue (`/api/moderation/report`).
+- An independent reviewer is a right for one council and one kind of decision, never membership.

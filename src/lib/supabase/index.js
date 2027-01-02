@@ -30,7 +30,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { mfaRequired } from '../auth/assurance.js';
 import { accountState, LOCK_REFUSAL } from '../auth/account-lock.js';
 import { getServerSupabase as _getServerSupabase } from './server';
@@ -223,6 +223,15 @@ export async function requireUser(request, options) {
  */
 export async function getCurrentUser(request, options) {
   return getAuthUser(request, options);
+}
+
+/**
+ * The signed-in user of a page (a server component has no request of its own), by the same rules
+ * as a route: second step, locked account. Null for a visitor. `getCurrentUser()` without a
+ * request is always null.
+ */
+export async function getPageUser() {
+  return getAuthUser({ headers: headers(), cookies: cookies() });
 }
 
 export { _getServerSupabase as getServerSupabase };
