@@ -60,35 +60,6 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-
-/* KPI tiles */
-.cfc-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cfc-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
-}
-.cfc-kpi-label,
-.cfc-kpi-sub {
-  font-size: 0.6875rem;
-  color: var(--text-muted);
-}
-.cfc-kpi-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
 .cfc-delta {
   font-family: var(--font-mono);
   font-size: 0.6875rem;

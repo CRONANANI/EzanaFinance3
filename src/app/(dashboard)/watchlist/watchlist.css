@@ -618,9 +618,6 @@
   gap: var(--db-gap);
   align-items: start;
 }
-.wlm-hold {
-  min-height: 420px;
-}
 .wlm-inline {
   display: inline-flex;
   flex-wrap: wrap;

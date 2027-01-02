@@ -1,5 +1,6 @@
 'use client';
 
+import { points } from '@/lib/format/financial';
 import { useEffect, useState } from 'react';
 import { NA } from '@/lib/org-display';
 import './analytics.css';
@@ -74,9 +75,9 @@ export function AnalystScorecard({ memberId, embedded = false }) {
           </div>
         </div>
         <div className="an4-stat">
-          <div className="an4-stat-lbl">Avg alpha</div>
+          <div className="an4-stat-lbl">Avg excess return</div>
           <div className={`an4-big ${(s.avg_alpha ?? 0) >= 0 ? 'an4-pos' : 'an4-neg'}`}>
-            {pct1(s.avg_alpha)}
+            {points(s.avg_alpha, 1)}
           </div>
         </div>
         <div className="an4-stat">
@@ -106,7 +107,7 @@ export function AnalystScorecard({ memberId, embedded = false }) {
                 <tr>
                   <th>Ticker</th>
                   <th className="r">Return</th>
-                  <th className="r">Alpha</th>
+                  <th className="r">Excess return</th>
                   <th>State</th>
                 </tr>
               </thead>
@@ -123,7 +124,7 @@ export function AnalystScorecard({ memberId, embedded = false }) {
                       {pct1(c.return_pct)}
                     </td>
                     <td className={`r an4-num ${(c.alpha_pct ?? 0) >= 0 ? 'an4-pos' : 'an4-neg'}`}>
-                      {pct1(c.alpha_pct)}
+                      {points(c.alpha_pct, 1)}
                     </td>
                     <td>{c.current_state || (c.has_outcome ? NA : 'pending')}</td>
                   </tr>

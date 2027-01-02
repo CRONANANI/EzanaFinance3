@@ -58,12 +58,6 @@ body.light-mode .ptr-hero-title {
 body.light-mode .ptr-hero-sub {
   color: #64748b;
 }
-body.light-mode .ptr-hero-stat-value {
-  color: #0f172a;
-}
-body.light-mode .ptr-hero-stat-label {
-  color: #94a3b8;
-}
 body.light-mode .ptr-verified-badge {
   color: #92731d;
   background: rgba(184, 146, 47, 0.08);

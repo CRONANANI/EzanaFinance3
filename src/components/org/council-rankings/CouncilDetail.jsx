@@ -175,7 +175,7 @@ export function CouncilDetail({ council, mine = false, sample = false }) {
                   <Ratio label="Sharpe" value={fmtRatio(m.sharpe)} />
                   <Ratio label="ROI" value={fmtPctSigned(m.roi_pct)} tone={toneOf(m.roi_pct)} />
                   <Ratio
-                    label="Alpha"
+                    label="Alpha, as reported"
                     value={fmtPctSigned(m.benchmark_alpha_pct)}
                     tone={toneOf(m.benchmark_alpha_pct)}
                   />
@@ -184,7 +184,8 @@ export function CouncilDetail({ council, mine = false, sample = false }) {
                 </dl>
                 <p className="crx-method crx-method--foot">
                   Sharpe counts most, then alpha, then return, less max drawdown. Councils may
-                  report different periods.
+                  report different periods, and each measures alpha its own way: some adjust for
+                  risk and some give the plain gap to the benchmark.
                 </p>
               </>
             ) : (

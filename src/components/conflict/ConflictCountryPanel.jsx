@@ -11,6 +11,7 @@
  *   href       optional link to the full tracker for this country
  *   onClose    optional close button (the tracker)
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import Link from 'next/link';
 import ConflictMonthlyChart from './ConflictMonthlyChart';
 import {
@@ -56,20 +57,29 @@ export default function ConflictCountryPanel({
         ) : null}
       </div>
 
-      <ul className="cfc-kpis">
+      <SummaryMetrics label="Country measures" variant="analytical">
         {kpis.map((k) => (
-          <li key={k.id} className="cfc-kpi">
-            <span className="cfc-kpi-label">{k.label}</span>
-            <span className="cfc-kpi-value">{k.value}</span>
-            {k.delta ? (
-              <span className={`cfc-delta ${k.delta.up ? 'is-up' : 'is-down'}`}>
-                {k.delta.text}
-              </span>
-            ) : null}
-            {k.sub ? <span className="cfc-kpi-sub">{k.sub}</span> : null}
-          </li>
+          <SummaryMetric
+            key={k.id}
+            label={k.label}
+            context={
+              k.delta || k.sub ? (
+                <>
+                  {k.delta ? (
+                    <span className={`cfc-delta ${k.delta.up ? 'is-up' : 'is-down'}`}>
+                      {k.delta.text}
+                    </span>
+                  ) : null}
+                  {k.delta && k.sub ? ' ' : null}
+                  {k.sub}
+                </>
+              ) : null
+            }
+          >
+            {k.value}
+          </SummaryMetric>
         ))}
-      </ul>
+      </SummaryMetrics>
 
       <ConflictMonthlyChart
         monthly={data.monthly}

@@ -1,3 +1,4 @@
+import { points } from '@/lib/format/financial';
 import { NextResponse } from 'next/server';
 import { withApiGuard } from '@/lib/api-guard';
 import { getUserClient } from '@/lib/supabase';
@@ -98,7 +99,7 @@ export const POST = withApiGuard(
           awarded_by: member.user_id,
           badge_type: 'best_call',
           title: `Best Call: ${best.pitch.ticker || best.pitch.company_name || 'Pitch'}`,
-          reason: `Highest excess return over the market in ${period}: ${best.alpha >= 0 ? '+' : ''}${best.alpha.toFixed(1)}% on ${best.pitch.company_name || best.pitch.ticker}.`,
+          reason: `Highest excess return over the market in ${period}: ${points(best.alpha, 1)} on ${best.pitch.company_name || best.pitch.ticker}.`,
           period,
           pitch_id: best.pitch.id,
           auto_generated: true,

@@ -1,5 +1,6 @@
 'use client';
 
+import { points } from '@/lib/format/financial';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Checkbox, Input, Modal, Select } from '@/components/ds';
 import { MemberAvatar } from '@/components/ds/Avatar';
@@ -230,7 +231,7 @@ export function MemberPanel({
   const tiles = [
     ['Hit rate', pct(s?.hit_rate), null],
     ['Avg return', fmtSignedPct(s?.avg_return), toneClass(s?.avg_return)],
-    ['Avg alpha', fmtSignedPct(s?.avg_alpha), toneClass(s?.avg_alpha)],
+    ['Avg excess return', points(s?.avg_alpha), toneClass(s?.avg_alpha)],
     ['Pitches', s?.pitch_count ?? NA, null],
     ['Votes cast', s?.votes_participated ?? NA, null],
     ['Research notes', s?.notes_authored ?? NA, null],
@@ -501,11 +502,11 @@ export function MemberPanel({
                       {i > 0 && ', '}
                       <span className="tcc-mono tcc-ticker">{c.ticker}</span>{' '}
                       <span className={`tcc-mono ${toneClass(c.alpha_pct)}`}>
-                        {fmtSignedPct(c.alpha_pct)}
+                        {points(c.alpha_pct)}
                       </span>
                     </span>
                   ))}{' '}
-                  (alpha; N/A until 30 days after the decision)
+                  (excess return over the market; N/A until 30 days after the decision)
                 </p>
               )}
             </>

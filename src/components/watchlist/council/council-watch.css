@@ -57,60 +57,8 @@
   gap: 8px 24px;
   font-size: 12px;
 }
-
-/* ── Strip: compact, only as wide as its cells ─────────────────────────── */
-.cwl-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  row-gap: 12px;
-  margin-top: 16px;
-  padding: 10px 0;
-  border-top: 1px solid var(--ez-rule-subtle);
-  border-bottom: 1px solid var(--ez-rule-subtle);
-}
 .cwl-strip--state {
   display: block;
-}
-.cwl-kpi {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 0 24px;
-}
-.cwl-kpi:first-child {
-  padding-left: 0;
-}
-.cwl-kpi + .cwl-kpi {
-  border-left: 1px solid var(--ez-rule-subtle);
-}
-.cwl-kpi__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  font-size: 15px;
-  color: var(--emerald-text);
-}
-.cwl-kpi__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.cwl-kpi__label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.cwl-kpi__value {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--text-primary);
 }
 
 /* ── Council coverage ──────────────────────────────────────────────────── */
@@ -389,15 +337,6 @@ a.cwl-ticker:hover {
   }
   .cwl-cov__aside {
     margin-left: 0;
-  }
-  .cwl-kpi,
-  .cwl-kpi:first-child {
-    width: 50%;
-    padding: 0 12px 0 0;
-    border-left: 0;
-  }
-  .cwl-kpi + .cwl-kpi {
-    border-left: 0;
   }
 }
 

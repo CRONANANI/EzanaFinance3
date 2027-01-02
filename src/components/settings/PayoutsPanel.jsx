@@ -1,6 +1,11 @@
 'use client';
 
-import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
+import { Skeleton } from '@/components/ds';
+import {
+  SummaryMetric,
+  SummaryMetrics,
+  SummaryMetricsSkeleton,
+} from '@/components/ds/SummaryMetric';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase-browser';
 import './payouts-panel.css';
@@ -179,7 +184,17 @@ export function PayoutsPanel() {
   const activeAccount = accounts.find((a) => a.status === 'active') || null;
   const hasPending = accounts.some((a) => a.status === 'pending_verification');
 
-  if (loading) return <div aria-hidden className="ppo-skeleton" />;
+  if (loading)
+    return (
+      <div className="settings-panel ppo-panel" aria-busy="true">
+        <SummaryMetricsSkeleton count={3} label="Loading payouts" />
+        <div className="settings-section">
+          {['100%', '82%', '90%'].map((w) => (
+            <Skeleton key={w} width={w} height={16} style={{ marginBottom: 16 }} />
+          ))}
+        </div>
+      </div>
+    );
 
   return (
     <div className="settings-panel ppo-panel">

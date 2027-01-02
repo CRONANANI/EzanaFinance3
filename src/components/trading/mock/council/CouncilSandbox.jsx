@@ -23,6 +23,7 @@
  * viewer's own sandbox and the council's own records, or the labelled sample
  * (master admin and demo accounts only), which is never saved.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Skeleton, SkeletonRegion } from '@/components/ds';
@@ -291,23 +292,19 @@ export function CouncilHeader({ council, real, marketSectors, councilName = null
           is saved. Your own paper account is unchanged, and the order check reads it.
         </p>
       ) : null}
-      <div className="cmk-strip">
+      <SummaryMetrics label="Sandbox figures">
         {cells.map((c) => (
-          <div key={c.label} className="cmk-kpi">
-            <i className={`bi ${c.icon} cmk-kpi__icon`} aria-hidden="true" />
-            <span className="cmk-kpi__text">
-              <span className="cmk-kpi__label">{c.label}</span>
-              {c.status === 'loading' ? (
-                <Skeleton height={14} width={64} />
-              ) : c.status === 'error' ? (
-                <span className="cmk-kpi__value cmk-muted">{NA}</span>
-              ) : (
-                <span className="cmk-kpi__value">{c.value}</span>
-              )}
-            </span>
-          </div>
+          <SummaryMetric
+            key={c.label}
+            icon={c.icon}
+            label={c.label}
+            loading={c.status === 'loading'}
+            na={c.status === 'error'}
+          >
+            {c.status === 'error' ? NA : c.value}
+          </SummaryMetric>
         ))}
-      </div>
+      </SummaryMetrics>
       {failed.length ? (
         <Failed
           onRetry={() => {

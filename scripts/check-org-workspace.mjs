@@ -97,6 +97,26 @@ test('the cookie holds display words only, and nothing it does not know', () => 
   }
 });
 
+test('one choice for every page, and a page can still differ', () => {
+  const off = P.withKpisEverywhere(P.withKpis(P.DEFAULT_WORKSPACE, 'grades', false), false);
+  assert.equal(P.kpisByDefault(off), false);
+  for (const p of P.KPI_PAGES) assert.equal(P.kpisShown(off, p), false, p);
+  const one = P.withKpis(off, 'trading-desk', true);
+  const back = P.decodeWorkspace(P.encodeWorkspace(one));
+  assert.deepEqual(back, one);
+  assert.equal(P.kpisShown(back, 'trading-desk'), true);
+  assert.equal(P.kpisShown(back, 'grades'), false);
+  assert.equal(P.kpisShown(P.withKpis(back, 'trading-desk', false), 'trading-desk'), false);
+  assert.equal(P.withNav(back, 'compact').open.length, 1, 'the sidebar leaves it alone');
+  assert.deepEqual(P.withKpisEverywhere(back, true), P.DEFAULT_WORKSPACE);
+  const all = P.encodeWorkspace({ nav: 'expanded', open: P.KPI_PAGES });
+  assert.match(all, /^[a-z~.-]+$/);
+  assert.ok(all.length < 400);
+  for (const bad of ['expanded~~open.nope', 'expanded~~', 'expanded~x~shut.grades', '~~open'])
+    assert.doesNotThrow(() => P.kpisShown(P.decodeWorkspace(bad), 'grades'), bad);
+  assert.equal(P.kpisShown(P.decodeWorkspace('expanded~~shut.grades'), 'grades'), true);
+});
+
 /* ── The row of figures ───────────────────────────────────────────── */
 
 const top = (props = {}, workspace = P.DEFAULT_WORKSPACE) =>
@@ -136,6 +156,15 @@ test('folded: the toggle and the actions stay, and the figures stay mounted', ()
   assert.match(html, /\$240,050\.00/, 'nothing is fetched again when it opens');
 });
 
+test('the choice for every page is offered only where a page differs from the rest', () => {
+  assert.doesNotMatch(top(), /on every page/);
+  assert.match(top({}, { nav: 'expanded', hidden: ['trading-desk'] }), />Hide on every page</);
+  assert.match(
+    top({}, { nav: 'expanded', hidden: [], open: ['trading-desk'] }),
+    />Show on every page</,
+  );
+});
+
 test('a warning takes the place of the folded figures, and only then', () => {
   assert.doesNotMatch(top({ alert: '2 open breaches' }), /2 open breaches/);
   assert.match(
@@ -172,7 +201,11 @@ test('every council page uses the one strip, under a key the preference knows', 
   for (const f of ORG) {
     if (f.startsWith(SHARED)) continue;
     const s = read(f);
-    assert.doesNotMatch(s, /<SummaryMetrics\b|className="[^"]*\bds-smetrics\b/, f);
+    /* Jan 2 2027, phase II: figures inside a section or a dialog use the shared metric's analytical kind. The top of
+       a page still has one way only. */
+    for (const m of s.matchAll(/<SummaryMetrics\b[^>]*>/g))
+      assert.match(m[0], /variant="analytical"/, f);
+    assert.doesNotMatch(s, /className="[^"]*\bds-smetrics\b/, f);
     if (f.endsWith('.css')) {
       assert.doesNotMatch(s, /\.ds-smetrics\b|\.ds-smetric\b(?!__value)/, f);
       continue;

@@ -1,5 +1,6 @@
 'use client';
 
+import { points } from '@/lib/format/financial';
 import { stripDemoLabel, NA } from '@/lib/org-display';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -154,7 +155,7 @@ export function ActivityDigest() {
           <div key={`${m.ticker}-${i}`} className="sc2-digest-row">
             <span className="sc2-tag sc2-tag--ticker">{m.ticker || NA}</span>
             <span className={`sc2-num ${m.alpha_pct >= 0 ? 'sc2-pos' : 'sc2-neg'}`}>
-              {fmtPct(m.alpha_pct)} alpha
+              {points(m.alpha_pct, 1)} against the market
             </span>
           </div>
         ))}

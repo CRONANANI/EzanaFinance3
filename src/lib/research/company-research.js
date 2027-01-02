@@ -18,6 +18,7 @@
  * Ids are the model ids from src/lib/ai/analysis-prompts.js. Change the
  * grouping here; nothing else hardcodes it.
  */
+import { money, percent, signedMoney, signedPercent } from '../format/financial.js';
 export const TAB_TOOLS = {
   models: { label: 'Model', tools: ['dcf', 'threestatement', 'comps', 'grpv', 'earnings'] },
 };
@@ -190,17 +191,10 @@ export const waccToDecimal = (w) => {
 const LOCALE = 'en-US';
 
 /** $1,012.34 */
-export const fmtMoney = (v, digits = 2) =>
-  isNum(v)
-    ? `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString(LOCALE, {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-      })}`
-    : 'N/A';
+export const fmtMoney = (v, digits = 2) => money(v, digits);
 
 /** +$37.42 / -$1.20 */
-export const fmtSignedMoney = (v) =>
-  isNum(v) ? `${v > 0 ? '+' : v < 0 ? '-' : ''}${fmtMoney(Math.abs(v))}` : 'N/A';
+export const fmtSignedMoney = (v) => signedMoney(v);
 
 /** $2.19T, $845.2B, $12.4M */
 export function fmtCompactMoney(v) {
@@ -217,11 +211,10 @@ export function fmtCompactMoney(v) {
 export const fmtMultiple = (v) => (isNum(v) && v > 0 ? `${v.toFixed(1)}x` : 'N/A');
 
 /** 34.0% (value already in percent units) */
-export const fmtPct = (v, digits = 1) => (isNum(v) ? `${v.toFixed(digits)}%` : 'N/A');
+export const fmtPct = (v, digits = 1) => percent(v, digits);
 
 /** +4.41% / -12.80% (value in percent units) */
-export const fmtSignedPct = (v, digits = 1) =>
-  isNum(v) ? `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(digits)}%` : 'N/A';
+export const fmtSignedPct = (v, digits = 1) => signedPercent(v, digits);
 
 /** "up" | "down" | "flat" for colouring a signed value. */
 export const signOf = (v) => (!isNum(v) || v === 0 ? 'flat' : v > 0 ? 'up' : 'down');

@@ -398,7 +398,7 @@ export function TradingDesk() {
         </p>
       )}
 
-      {/* Row 2: the fund, beside the flags waiting for an answer and the gaps in its records */}
+      {/* Row 2: the fund, beside the flags waiting for an answer */}
       <div className="tcc-row tcc-row--60">
         <FundBook
           summary={summary}
@@ -408,33 +408,35 @@ export function TradingDesk() {
           onAdd={() => setShowAdd(true)}
         />
         <span className="tcc-vrule" aria-hidden="true" />
-        <div className="otd-stack">
-          <div ref={flagsRef} className="otd-anchor">
-            <FlagQueue
-              data={data}
-              tab={flagTab}
-              onTab={(t) => {
-                setFlagTab(t);
-                setFlagTicker(null);
-                setSelectedFlag(null);
-              }}
-              ticker={flagTicker}
-              onClearTicker={() => {
-                setFlagTicker(null);
-                setSelectedFlag(null);
-              }}
-              selectedId={selectedFlag}
-              onSelect={setSelectedFlag}
-            />
-          </div>
-          <CoverageGaps
-            book={book}
-            gaps={gaps}
-            scopeLabel={SCOPE_LABEL[scoped.scope]}
-            breaches={canManage ? (breaches ?? null) : undefined}
-            breachesLoading={sLoading}
+        <div ref={flagsRef} className="otd-anchor">
+          <FlagQueue
+            data={data}
+            tab={flagTab}
+            onTab={(t) => {
+              setFlagTab(t);
+              setFlagTicker(null);
+              setSelectedFlag(null);
+            }}
+            ticker={flagTicker}
+            onClearTicker={() => {
+              setFlagTicker(null);
+              setSelectedFlag(null);
+            }}
+            selectedId={selectedFlag}
+            onSelect={setSelectedFlag}
           />
         </div>
+      </div>
+
+      {/* The gaps in the fund's records, one line of counts across the page */}
+      <div className="tcc-row tcc-row--single">
+        <CoverageGaps
+          book={book}
+          gaps={gaps}
+          scopeLabel={SCOPE_LABEL[scoped.scope]}
+          breaches={canManage ? (breaches ?? null) : undefined}
+          breachesLoading={sLoading}
+        />
       </div>
 
       {/* Row 3: every holding with the people accountable for it */}

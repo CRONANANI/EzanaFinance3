@@ -1,0 +1,106 @@
+/* ============================================================================
+   Pitch archive, comparison and report. They share the pipeline's table and
+   filters (opp-) and the Team Hub's sections (tcc-); only what differs is here.
+   ============================================================================ */
+.opa-body {
+  padding-top: 20px;
+}
+.otop__bar + .tcc-section {
+  padding-top: 8px;
+}
+.opa-selects {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.opa-selects .ds-select,
+.opa-body .tcc-head__aside .ds-select {
+  width: auto;
+  height: 32px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 13px;
+}
+.opa-skel {
+  display: grid;
+  gap: 16px;
+  padding: 8px 0;
+}
+.opa-period {
+  margin: 4px 0 20px;
+}
+.opa-table th,
+.opa-table td {
+  padding-right: 12px;
+  padding-left: 12px;
+}
+.opa-table tbody td {
+  vertical-align: top;
+}
+.opa-table .opa-what {
+  width: 44%;
+  min-width: 260px;
+  white-space: normal;
+}
+.opa-thesis {
+  margin: 4px 0 0;
+  max-width: 72ch;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.opa-line {
+  display: block;
+  margin-top: 2px;
+}
+.opa-decision {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.opa-compare {
+  min-width: calc(160px + var(--opa-cols) * 180px);
+  table-layout: fixed;
+}
+.opa-compare th:first-child {
+  width: 160px;
+}
+.opa-compare th,
+.opa-compare td {
+  padding-right: 16px;
+  padding-left: 0;
+  vertical-align: top;
+  white-space: normal;
+}
+.opa-compare tbody th {
+  border-bottom: 1px solid var(--ez-rule-subtle);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+}
+.opa-compare .opa-prose {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.opa-drop {
+  margin-left: 12px;
+  font-size: 12px;
+  text-transform: none;
+}
+@media print {
+  .opa-report .opa-noprint {
+    display: none;
+  }
+  .opa-report .okpi {
+    display: block;
+  }
+}
+
+.opa-search > .ds-field {
+  flex: 1;
+  min-width: 0;
+}

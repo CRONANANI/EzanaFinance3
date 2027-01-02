@@ -273,7 +273,9 @@ test('token discipline and copy', () => {
   }
   const css = files[1];
   assert.doesNotMatch(css, /box-shadow|border-radius/, 'flat sections');
-  assert.match(css, /\.cmk-kpi__value \{[^}]*font-size: 18px/, 'KPI values are 18px mono');
+  /* Jan 2 2027: the figures are the app's shared metric, so their size is set once, in ds.css. */
+  assert.match(files[0], /<SummaryMetrics label="Sandbox figures">/);
+  assert.doesNotMatch(css, /\.cmk-kpi/, 'no second style for a figure');
   assert.match(css, /\.cmk-table th \{[^}]*font-size: 11px/, 'table headers 11px caps');
   const ui = files[0];
   assert.match(ui, /Would be blocked in the real fund|IPS_STATES/);

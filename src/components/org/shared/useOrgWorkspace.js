@@ -14,8 +14,10 @@ import {
   WORKSPACE_COOKIE,
   WORKSPACE_MAX_AGE,
   encodeWorkspace,
+  kpisByDefault,
   kpisShown,
   withKpis,
+  withKpisEverywhere,
   withNav,
   workspaceFromCookies,
 } from '@/lib/org-workspace/prefs';
@@ -68,5 +70,12 @@ export function useOrgNavState() {
 export function useKpisShown(page) {
   const shown = kpisShown(useWorkspace(), page);
   const set = useCallback((next) => commit(withKpis(getSnapshot(), page, next)), [page]);
+  return [shown, set];
+}
+
+/** [do figures start shown on every page, setter] */
+export function useKpisEverywhere() {
+  const shown = kpisByDefault(useWorkspace());
+  const set = useCallback((next) => commit(withKpisEverywhere(getSnapshot(), next)), []);
   return [shown, set];
 }

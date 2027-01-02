@@ -1,8 +1,18 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Checkbox, EmptyState, Input, Modal, SkeletonStatStrip, SkeletonTable, Textarea } from '@/components/ds';
+import {
+  Alert,
+  Checkbox,
+  EmptyState,
+  Input,
+  Modal,
+  SkeletonStatStrip,
+  SkeletonTable,
+  Textarea,
+} from '@/components/ds';
 import { EzDropdown } from '@/components/ui/ez-dropdown';
 import { TIE_RULES } from '@/lib/competitions/retail/leaderboard';
 import { PriceNotice } from './PriceNotice';
@@ -35,13 +45,18 @@ function Players({ data, gameId, reload }) {
       body: { action, participantIds: ids, reason: why },
     });
     if (r.ok) {
-      setMsg({ tone: 'success', text: `${r.data.updated} player${r.data.updated === 1 ? '' : 's'} updated.` });
+      setMsg({
+        tone: 'success',
+        text: `${r.data.updated} player${r.data.updated === 1 ? '' : 's'} updated.`,
+      });
       setSelected([]);
       reload();
     } else setMsg({ tone: 'error', text: r.data.error });
   }
 
-  const pendingSelected = selected.filter((id) => data.players.find((p) => p.id === id)?.status === 'pending');
+  const pendingSelected = selected.filter(
+    (id) => data.players.find((p) => p.id === id)?.status === 'pending',
+  );
   return (
     <div>
       <div className="hc-actions" style={{ justifyContent: 'space-between' }}>
@@ -58,10 +73,20 @@ function Players({ data, gameId, reload }) {
           onChange={setFilter}
         />
         <div className="hc-actions">
-          <button type="button" className="hc-btn hc-btn--text" disabled={!pendingSelected.length} onClick={() => decide('reject', pendingSelected)}>
+          <button
+            type="button"
+            className="hc-btn hc-btn--text"
+            disabled={!pendingSelected.length}
+            onClick={() => decide('reject', pendingSelected)}
+          >
             Decline selected
           </button>
-          <button type="button" className="hc-btn hc-btn--primary" disabled={!pendingSelected.length} onClick={() => decide('approve', pendingSelected)}>
+          <button
+            type="button"
+            className="hc-btn hc-btn--primary"
+            disabled={!pendingSelected.length}
+            onClick={() => decide('approve', pendingSelected)}
+          >
             Approve selected ({pendingSelected.length})
           </button>
         </div>
@@ -92,7 +117,11 @@ function Players({ data, gameId, reload }) {
                       <Checkbox
                         aria-label={`Select ${p.displayName}`}
                         checked={selected.includes(p.id)}
-                        onChange={(e) => setSelected((s) => (e.target.checked ? [...s, p.id] : s.filter((x) => x !== p.id)))}
+                        onChange={(e) =>
+                          setSelected((s) =>
+                            e.target.checked ? [...s, p.id] : s.filter((x) => x !== p.id),
+                          )
+                        }
                       />
                     ) : null}
                   </td>
@@ -108,12 +137,21 @@ function Players({ data, gameId, reload }) {
                   <td>{when(p.joinedAt)}</td>
                   <td className="hc-num">
                     {p.status === 'pending' ? (
-                      <button type="button" className="hc-btn hc-btn--text" onClick={() => decide('approve', [p.id])}>
+                      <button
+                        type="button"
+                        className="hc-btn hc-btn--text"
+                        onClick={() => decide('approve', [p.id])}
+                      >
                         Approve
                       </button>
                     ) : null}
                     {p.status === 'approved' ? (
-                      <button type="button" data-native-button className="hc-btn hc-btn--danger" onClick={() => setRemoveFor(p)}>
+                      <button
+                        type="button"
+                        data-native-button
+                        className="hc-btn hc-btn--danger"
+                        onClick={() => setRemoveFor(p)}
+                      >
                         Remove
                       </button>
                     ) : null}
@@ -124,7 +162,11 @@ function Players({ data, gameId, reload }) {
           </table>
         </div>
       ) : (
-        <EmptyState icon="bi-people" title="No players here yet" description="Share the game link or an invite link." />
+        <EmptyState
+          icon="bi-people"
+          title="No players here yet"
+          description="Share the game link or an invite link."
+        />
       )}
       <Modal
         open={Boolean(removeFor)}
@@ -132,7 +174,11 @@ function Players({ data, gameId, reload }) {
         title={`Remove ${removeFor?.displayName || 'player'}?`}
         footer={
           <div className="hc-actions" style={{ justifyContent: 'flex-end' }}>
-            <button type="button" className="hc-btn hc-btn--text" onClick={() => setRemoveFor(null)}>
+            <button
+              type="button"
+              className="hc-btn hc-btn--text"
+              onClick={() => setRemoveFor(null)}
+            >
               Cancel
             </button>
             <button
@@ -150,8 +196,18 @@ function Players({ data, gameId, reload }) {
           </div>
         }
       >
-        <p className="hc-body">Their open orders are cancelled and they leave the standings. Their trades stay on record. The reason is logged.</p>
-        <Textarea id="rm-reason" label="Reason" rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <p className="hc-body">
+          Their open orders are cancelled and they leave the standings. Their trades stay on record.
+          The reason is logged.
+        </p>
+        <Textarea
+          id="rm-reason"
+          label="Reason"
+          rows={2}
+          maxLength={300}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
       </Modal>
     </div>
   );
@@ -178,17 +234,47 @@ function Invites({ data, gameId, reload }) {
     } else setMsg(r.data.error);
   }
   async function revoke(inviteId) {
-    const r = await api(`/api/retail-competitions/${gameId}/host/invites?inviteId=${encodeURIComponent(inviteId)}`, { method: 'DELETE' });
+    const r = await api(
+      `/api/retail-competitions/${gameId}/host/invites?inviteId=${encodeURIComponent(inviteId)}`,
+      { method: 'DELETE' },
+    );
     if (r.ok) reload();
     else setMsg(r.data.error);
   }
   return (
     <div>
       <form onSubmit={create} className="hc-form">
-        <Input id="iv-label" label="Label" value={label} onChange={(e) => setLabel(e.target.value)} hint="For you, e.g. Tuesday section." maxLength={80} />
-        <Input id="iv-max" label="Max uses" type="number" min="1" value={maxUses} onChange={(e) => setMaxUses(e.target.value)} hint="Optional." />
-        <Input id="iv-days" label="Expires after (days)" type="number" min="1" value={days} onChange={(e) => setDays(e.target.value)} hint="Optional." />
-        <Checkbox label="Approve players who use this link automatically" checked={autoApprove} onChange={(e) => setAutoApprove(e.target.checked)} />
+        <Input
+          id="iv-label"
+          label="Label"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          hint="For you, e.g. Tuesday section."
+          maxLength={80}
+        />
+        <Input
+          id="iv-max"
+          label="Max uses"
+          type="number"
+          min="1"
+          value={maxUses}
+          onChange={(e) => setMaxUses(e.target.value)}
+          hint="Optional."
+        />
+        <Input
+          id="iv-days"
+          label="Expires after (days)"
+          type="number"
+          min="1"
+          value={days}
+          onChange={(e) => setDays(e.target.value)}
+          hint="Optional."
+        />
+        <Checkbox
+          label="Approve players who use this link automatically"
+          checked={autoApprove}
+          onChange={(e) => setAutoApprove(e.target.checked)}
+        />
         <div className="hc-wide hc-actions">
           <button type="submit" className="hc-btn hc-btn--primary">
             Create invite link
@@ -206,7 +292,9 @@ function Invites({ data, gameId, reload }) {
           <thead>
             <tr>
               <th scope="col">Label</th>
-              <th scope="col" className="hc-num">Used</th>
+              <th scope="col" className="hc-num">
+                Used
+              </th>
               <th scope="col">Expires</th>
               <th scope="col">Approval</th>
               <th scope="col">Status</th>
@@ -228,7 +316,12 @@ function Invites({ data, gameId, reload }) {
                 <td>{i.revoked_at ? 'Revoked' : 'Active'}</td>
                 <td className="hc-num">
                   {!i.revoked_at ? (
-                    <button type="button" data-native-button className="hc-btn hc-btn--danger" onClick={() => revoke(i.id)}>
+                    <button
+                      type="button"
+                      data-native-button
+                      className="hc-btn hc-btn--danger"
+                      onClick={() => revoke(i.id)}
+                    >
                       Revoke
                     </button>
                   ) : null}
@@ -248,7 +341,10 @@ function Messages({ data, gameId, reload }) {
   const [msg, setMsg] = useState(null);
   async function post(e) {
     e.preventDefault();
-    const r = await api(`/api/retail-competitions/${gameId}/host/announcements`, { method: 'POST', body: { body: text, kind } });
+    const r = await api(`/api/retail-competitions/${gameId}/host/announcements`, {
+      method: 'POST',
+      body: { body: text, kind },
+    });
     if (r.ok) {
       setText('');
       reload();
@@ -283,7 +379,14 @@ function Messages({ data, gameId, reload }) {
             value={kind}
             onChange={setKind}
           />
-          <Textarea id="an-body" label="Message to players" rows={5} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} />
+          <Textarea
+            id="an-body"
+            label="Message to players"
+            rows={5}
+            maxLength={4000}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
           <div className="hc-actions">
             <button type="submit" className="hc-btn hc-btn--primary" disabled={!text.trim()}>
               Post
@@ -302,7 +405,10 @@ function Cohosts({ data, gameId, reload }) {
   const [msg, setMsg] = useState(null);
   async function add(e) {
     e.preventDefault();
-    const r = await api(`/api/retail-competitions/${gameId}/host/cohosts`, { method: 'POST', body: { email } });
+    const r = await api(`/api/retail-competitions/${gameId}/host/cohosts`, {
+      method: 'POST',
+      body: { email },
+    });
     if (r.ok) {
       setEmail('');
       setMsg({ tone: 'success', text: 'Co-host added.' });
@@ -311,7 +417,11 @@ function Cohosts({ data, gameId, reload }) {
   }
   return (
     <div>
-      <p className="hc-body">A co-host must be an Ezana partner with hosting turned on. For this game only, they can edit settings, publish, manage players and invite links, and post messages. Only the owner can add co-hosts, end trading early or cancel the game.</p>
+      <p className="hc-body">
+        A co-host must be an Ezana partner with hosting turned on. For this game only, they can edit
+        settings, publish, manage players and invite links, and post messages. Only the owner can
+        add co-hosts, end trading early or cancel the game.
+      </p>
       {data.cohosts.length ? (
         <ul className="hc-list">
           {data.cohosts.map((c) => (
@@ -325,7 +435,14 @@ function Cohosts({ data, gameId, reload }) {
       )}
       {data.isOwner ? (
         <form onSubmit={add} className="hc-form" style={{ marginTop: 12 }}>
-          <Input id="ch-email" label="Partner email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Input
+            id="ch-email"
+            label="Partner email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
           <div className="hc-actions" style={{ alignSelf: 'end' }}>
             <button type="submit" className="hc-btn hc-btn--primary">
               Add co-host
@@ -348,9 +465,15 @@ function TradesTable({ trades }) {
             <th scope="col">When</th>
             <th scope="col">Player</th>
             <th scope="col">Trade</th>
-            <th scope="col" className="hc-num">Shares</th>
-            <th scope="col" className="hc-num">Price</th>
-            <th scope="col" className="hc-num">Value</th>
+            <th scope="col" className="hc-num">
+              Shares
+            </th>
+            <th scope="col" className="hc-num">
+              Price
+            </th>
+            <th scope="col" className="hc-num">
+              Value
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -393,7 +516,10 @@ export function HostConsole({ gameId }) {
 
   async function status(action) {
     setConfirm(null);
-    const r = await api(`/api/retail-competitions/${gameId}/status`, { method: 'POST', body: { action } });
+    const r = await api(`/api/retail-competitions/${gameId}/status`, {
+      method: 'POST',
+      body: { action },
+    });
     if (r.ok) {
       setMsg(null);
       load();
@@ -410,7 +536,8 @@ export function HostConsole({ gameId }) {
     );
   }
   const g = data.game;
-  const link = typeof window !== 'undefined' ? `${window.location.origin}/c/${g.slug}` : `/c/${g.slug}`;
+  const link =
+    typeof window !== 'undefined' ? `${window.location.origin}/c/${g.slug}` : `/c/${g.slug}`;
   const canEdit = !['ended', 'finalized', 'cancelled'].includes(g.phase);
 
   return (
@@ -436,18 +563,31 @@ export function HostConsole({ gameId }) {
             </Link>
           ) : null}
           {g.status === 'draft' ? (
-            <button type="button" className="hc-btn hc-btn--primary" onClick={() => status('publish')}>
+            <button
+              type="button"
+              className="hc-btn hc-btn--primary"
+              onClick={() => status('publish')}
+            >
               Publish
             </button>
           ) : null}
           {['published', 'active'].includes(g.status) && data.isOwner ? (
             <>
               {g.phase === 'trading' ? (
-                <button type="button" className="hc-btn hc-btn--text" onClick={() => setConfirm('end')}>
+                <button
+                  type="button"
+                  className="hc-btn hc-btn--text"
+                  onClick={() => setConfirm('end')}
+                >
                   End trading now
                 </button>
               ) : null}
-              <button type="button" data-native-button className="hc-btn hc-btn--danger" onClick={() => setConfirm('cancel')}>
+              <button
+                type="button"
+                data-native-button
+                className="hc-btn hc-btn--danger"
+                onClick={() => setConfirm('cancel')}
+              >
                 Cancel game
               </button>
             </>
@@ -455,8 +595,12 @@ export function HostConsole({ gameId }) {
         </div>
       </div>
       {msg ? <Alert tone="error">{msg}</Alert> : null}
-      <PriceNotice unpriced={data.prices?.unpriced} delayed={data.prices?.delayed} audience="host" />
-      <div className="hc-kpis">
+      <PriceNotice
+        unpriced={data.prices?.unpriced}
+        delayed={data.prices?.delayed}
+        audience="host"
+      />
+      <SummaryMetrics label="Competition figures">
         {[
           ['Players', data.counts.approved],
           ['Waiting', data.counts.pending],
@@ -464,17 +608,25 @@ export function HostConsole({ gameId }) {
           ['Starting cash', money(g.starting_cash)],
           ['Flags', data.flags.length],
         ].map(([label, v]) => (
-          <div className="hc-kpi" key={label}>
-            <div className="hc-kpi-label">{label}</div>
-            <div className="hc-kpi-value">{v}</div>
-          </div>
+          <SummaryMetric key={label} label={label}>
+            {v}
+          </SummaryMetric>
         ))}
-      </div>
+      </SummaryMetrics>
       <div className="hc-tabs" role="tablist" aria-label="Host console">
         {TABS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" className="hc-tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            className="hc-tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+          >
             {label}
-            {id === 'players' && data.counts.pending ? <span className="hc-tab-count">{data.counts.pending}</span> : null}
+            {id === 'players' && data.counts.pending ? (
+              <span className="hc-tab-count">{data.counts.pending}</span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -485,7 +637,9 @@ export function HostConsole({ gameId }) {
               <h3 className="hc-section-title">Share</h3>
               <p className="hc-code">{link}</p>
               <p className="hc-muted" style={{ marginTop: 8 }}>
-                {g.visibility === 'public' ? 'Listed in the public game directory.' : 'Unlisted: only people with the link see it.'}
+                {g.visibility === 'public'
+                  ? 'Listed in the public game directory.'
+                  : 'Unlisted: only people with the link see it.'}
               </p>
             </div>
             <div>
@@ -502,7 +656,8 @@ export function HostConsole({ gameId }) {
                 <ol className="hc-list">
                   {data.standings.slice(0, 5).map((s) => (
                     <li key={s.participantId}>
-                      {s.displayName} <span className="hc-muted">{Number(s.returnPct).toFixed(2)}%</span>
+                      {s.displayName}{' '}
+                      <span className="hc-muted">{Number(s.returnPct).toFixed(2)}%</span>
                     </li>
                   ))}
                 </ol>
@@ -561,7 +716,8 @@ export function HostConsole({ gameId }) {
               <ul className="hc-list">
                 {data.rejectedOrders.slice(0, 30).map((o, i) => (
                   <li key={`${o.created_at}-${i}`}>
-                    {when(o.created_at)}: {o.player}, {SIDE_LABEL[o.side]} {o.symbol} ({o.reject_reason})
+                    {when(o.created_at)}: {o.player}, {SIDE_LABEL[o.side]} {o.symbol} (
+                    {o.reject_reason})
                   </li>
                 ))}
               </ul>
@@ -584,14 +740,21 @@ export function HostConsole({ gameId }) {
         {tab === 'messages' ? <Messages data={data} gameId={gameId} reload={load} /> : null}
         {tab === 'reports' ? (
           <div>
-            <p className="hc-body">Download CSV files for grading or your own records. Every file is built from the immutable trade ledger.</p>
+            <p className="hc-body">
+              Download CSV files for grading or your own records. Every file is built from the
+              immutable trade ledger.
+            </p>
             <div className="hc-actions" style={{ marginTop: 12 }}>
               {[
                 ['standings', 'Standings'],
                 ['players', 'Players'],
                 ['trades', 'All trades'],
               ].map(([k, label]) => (
-                <a key={k} className="hc-link" href={`/api/retail-competitions/${gameId}/host/export?kind=${k}`}>
+                <a
+                  key={k}
+                  className="hc-link"
+                  href={`/api/retail-competitions/${gameId}/host/export?kind=${k}`}
+                >
                   <i className="bi bi-download" aria-hidden /> {label}
                 </a>
               ))}
@@ -609,7 +772,11 @@ export function HostConsole({ gameId }) {
             <button type="button" className="hc-btn hc-btn--text" onClick={() => setConfirm(null)}>
               Keep it running
             </button>
-            <button type="button" className="hc-btn hc-btn--primary" onClick={() => status(confirm)}>
+            <button
+              type="button"
+              className="hc-btn hc-btn--primary"
+              onClick={() => status(confirm)}
+            >
               {confirm === 'cancel' ? 'Cancel game' : 'End trading'}
             </button>
           </div>

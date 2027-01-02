@@ -18,6 +18,7 @@
  *
  * Pure: no React, no fetch, no server imports.
  */
+import { money, signedPercent } from './format/financial.js';
 import { docTypeLabel } from './org-research-library-model.js';
 import { RULE_META, ruleValueText } from './org-compliance-model.js';
 
@@ -30,24 +31,10 @@ const DAY = 86400000;
 const finite = (v) => v != null && v !== '' && Number.isFinite(Number(v));
 
 /** $240,050.00 */
-export function fmtMoney(v) {
-  if (!finite(v)) return NA;
-  const n = Number(v);
-  const s = Math.abs(n).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n < 0 ? '-' : ''}$${s}`;
-}
+export const fmtMoney = (v) => money(v);
 
 /** +46.73% (signed) */
-export function fmtSignedPct(v, digits = 2) {
-  if (!finite(v)) return NA;
-  const n = Number(v);
-  const r = n.toFixed(digits);
-  const zero = Number(r) === 0;
-  return `${n > 0 && !zero ? '+' : ''}${zero ? Math.abs(Number(r)).toFixed(digits) : r}%`;
-}
+export const fmtSignedPct = (v, digits = 2) => signedPercent(v, digits);
 
 /** 13.0% (a share of something, never signed) */
 export function fmtShare(v, digits = 1) {

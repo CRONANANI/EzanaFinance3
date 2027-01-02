@@ -56,50 +56,8 @@
   font-size: 13px;
   color: var(--text-muted);
 }
-
-/* ── Strip (KPI values 18px mono, hairlines between cells) ─────────────── */
-.ecc-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 20px;
-  padding: 16px 0;
-  border-top: 1px solid var(--ecc-rule-subtle);
-  border-bottom: 1px solid var(--ecc-rule-subtle);
-}
 .ecc-strip--state {
   display: block;
-}
-.ecc-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 0 24px;
-}
-.ecc-kpi:first-child {
-  padding-left: 0;
-}
-.ecc-kpi:last-child {
-  padding-right: 0;
-}
-.ecc-kpi + .ecc-kpi {
-  border-left: 1px solid var(--ecc-rule-subtle);
-}
-.ecc-kpi__label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-.ecc-kpi__value {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-.ecc-kpi__detail {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
 }
 
 /* ── Cards: three columns, 64px apart, a hairline centred in each gap ──── */
@@ -187,17 +145,6 @@
     border-left: 0;
     border-top: 1px solid var(--ecc-rule-subtle);
   }
-  .ecc-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 16px;
-  }
-  .ecc-kpi:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
-  .ecc-kpi:nth-child(even) {
-    padding-right: 0;
-  }
 }
 @media (max-width: 699px) {
   .ecc-grid {
@@ -218,16 +165,6 @@
   }
   .ecc-hide-sm {
     display: none;
-  }
-}
-@media (max-width: 479px) {
-  .ecc-strip {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ecc-kpi,
-  .ecc-kpi:nth-child(even) {
-    padding: 0;
-    border-left: 0;
   }
 }
 

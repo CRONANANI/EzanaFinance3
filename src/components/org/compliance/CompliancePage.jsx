@@ -383,7 +383,7 @@ function RulesSection({
             </button>
             <button
               type="button"
-              className="tcc-textbtn cmp-danger"
+              className="tcc-textbtn cmp-remove"
               disabled={pendingId === r.id}
               onClick={() => onDelete(r)}
               aria-label={`Delete ${ruleLabel(r)}`}
@@ -900,22 +900,19 @@ export function CompliancePage({ initialData = null, sampleViewer = false, viewe
               </button>
             </p>
           )}
-          <div className="cmp-row">
-            <BreachSection
-              view={view}
-              tab={tab}
-              setTab={setTab}
-              ruleName={ruleName}
-              canResolve={canResolve}
-              loading={loading}
-              onResolve={(v) => setDialog({ kind: 'resolve', breach: v })}
-              onRetryResolved={data.retryResolved}
-            />
-            <span className="tcc-vrule cmp-vrule" aria-hidden="true" />
-            <PolicySummary rules={rules} loading={loading} />
-          </div>
+          {/* Two columns, each its own stack: a short list beside a long one leaves no hole. */}
           <div className="cmp-row">
             <div className="cmp-col">
+              <BreachSection
+                view={view}
+                tab={tab}
+                setTab={setTab}
+                ruleName={ruleName}
+                canResolve={canResolve}
+                loading={loading}
+                onResolve={(v) => setDialog({ kind: 'resolve', breach: v })}
+                onRetryResolved={data.retryResolved}
+              />
               {rowError && (
                 <p className="cmp-fielderror" role="alert">
                   {rowError}
@@ -934,12 +931,15 @@ export function CompliancePage({ initialData = null, sampleViewer = false, viewe
               />
             </div>
             <span className="tcc-vrule cmp-vrule" aria-hidden="true" />
-            <Headroom
-              holdings={view.holdings}
-              cap={cap}
-              loading={loading}
-              onRetry={data.retryHoldings}
-            />
+            <div className="cmp-col">
+              <PolicySummary rules={rules} loading={loading} />
+              <Headroom
+                holdings={view.holdings}
+                cap={cap}
+                loading={loading}
+                onRetry={data.retryHoldings}
+              />
+            </div>
           </div>
           <div className="cmp-row cmp-row--single">
             <IdeaCheck

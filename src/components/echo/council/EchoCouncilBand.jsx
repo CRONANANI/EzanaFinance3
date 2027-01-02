@@ -18,6 +18,7 @@
  * and Echo's real published stories. Nothing on the band writes. Collapse
  * is remembered per viewer in this browser.
  */
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useEffect, useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Skeleton, SkeletonRegion } from '@/components/ds';
@@ -283,22 +284,18 @@ function Strip({ status, strip, onRetry }) {
       </div>
     );
   const cell = (label, value, detail) => (
-    <div className="ecc-kpi">
-      <span className="ecc-kpi__label">{label}</span>
-      {status === 'loading' ? (
-        <Skeleton height={14} width={64} />
-      ) : (
-        <span className="ecc-kpi__value ecc-num">{value}</span>
-      )}
-      {status === 'loading' ? null : detail ? (
-        <span className="ecc-kpi__detail">{detail}</span>
-      ) : null}
-    </div>
+    <SummaryMetric label={label} loading={status === 'loading'} context={detail}>
+      {value}
+    </SummaryMetric>
   );
   const list = (arr, mono = true) =>
     arr && arr.length ? <span className={mono ? 'ecc-num' : undefined}>{arr.join(', ')}</span> : NA;
   return (
-    <div className="ecc-strip" aria-busy={status === 'loading' || undefined}>
+    <SummaryMetrics
+      label="Echo on the council’s names"
+      busy={status === 'loading'}
+      className="ecc-strip"
+    >
       {cell('Holdings', strip ? strip.holdings : NA, strip ? list(strip.heldList) : null)}
       {cell(
         'Sector teams',
@@ -307,7 +304,7 @@ function Strip({ status, strip, onRetry }) {
       )}
       {cell('Open pitches', strip ? strip.pitches : NA, strip ? list(strip.pitchList) : null)}
       {cell('Echo stories on our names', strip ? strip.stories : NA, null)}
-    </div>
+    </SummaryMetrics>
   );
 }
 

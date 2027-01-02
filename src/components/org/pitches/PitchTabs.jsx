@@ -1,5 +1,6 @@
 'use client';
 
+import { points } from '@/lib/format/financial';
 import { MemberAvatar } from '@/components/ds/Avatar';
 import { useEffect, useMemo, useState } from 'react';
 import { Input, Select, Textarea } from '@/components/ds';
@@ -1383,8 +1384,8 @@ export function DecisionTab({ row, detail, sample, run }) {
                 </dd>
               </div>
               <div className="tcc-pair">
-                <dt>Alpha</dt>
-                <dd className={`tcc-mono tcc-${toneOf(h.alpha_pct)}`}>{fmtPct(h.alpha_pct)}</dd>
+                <dt>Excess return</dt>
+                <dd className={`tcc-mono tcc-${toneOf(h.alpha_pct)}`}>{points(h.alpha_pct)}</dd>
               </div>
             </dl>
           ) : (

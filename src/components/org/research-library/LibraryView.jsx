@@ -14,7 +14,7 @@ import {
   statusLabel,
   noteRights,
 } from '@/lib/org-research-library-model';
-import { Section, SectionError, Skel } from '@/components/org/command-center/parts';
+import { Section, SectionError, Skel, useFirstRows } from '@/components/org/command-center/parts';
 import { DocumentBody } from './DocumentBody';
 import { FilterMenu, Flags, Mono, OpenTitle, PinSlot, StatusText } from './parts';
 import { ActionMenuButton, ContextMenu } from '@/components/ui/context-menu';
@@ -250,6 +250,7 @@ export function LibraryTable({
   onPin = null,
 }) {
   const id = 'orl-library';
+  const [firstNotes, moreNotes] = useFirstRows(notes, 12);
   /* Dec 6 2026: right-click, long press, Shift+F10 and the row's overflow button share
      one action list. Rights come from noteRights, which mirrors the routes; delete,
      archive and publish stay in the document panel with their confirmations. */
@@ -316,7 +317,7 @@ export function LibraryTable({
               </p>
             )
           ) : (
-            notes.map((n) => (
+            firstNotes.map((n) => (
               <ContextMenu
                 key={n.id}
                 label={`Actions for ${n.title || 'this document'}`}
@@ -370,6 +371,7 @@ export function LibraryTable({
           )}
         </div>
       )}
+      {status === 'ready' ? moreNotes : null}
       {status === 'ready' && truncated && (
         <p className="orl-foot">
           The library loads the newest <Mono>{fmtInt(LOAD_LIMIT)}</Mono> documents (pinned first).

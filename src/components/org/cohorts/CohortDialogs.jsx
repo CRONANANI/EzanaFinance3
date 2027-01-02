@@ -1,5 +1,6 @@
 'use client';
 
+import { points } from '@/lib/format/financial';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button, Checkbox, Input, Modal, Select, Textarea } from '@/components/ds';
@@ -351,8 +352,8 @@ export function TrackRecordDialog({ cohort, onClose }) {
           </dd>
         </div>
         <div>
-          <dt>Average alpha</dt>
-          <dd className="tcc-mono">{signed(fund.avg_alpha_pct)}</dd>
+          <dt>Average excess return</dt>
+          <dd className="tcc-mono">{points(fund.avg_alpha_pct)}</dd>
         </div>
         <div>
           <dt>Positions</dt>
@@ -393,7 +394,7 @@ export function TrackRecordDialog({ cohort, onClose }) {
                   Return
                 </th>
                 <th scope="col" className="coh-num">
-                  Alpha
+                  Excess return
                 </th>
               </tr>
             </thead>
@@ -410,7 +411,7 @@ export function TrackRecordDialog({ cohort, onClose }) {
                   <td
                     className={`coh-num tcc-mono ${t.alpha_pct == null ? 'tcc-na' : t.alpha_pct >= 0 ? 'tcc-pos' : 'tcc-neg'}`}
                   >
-                    {signed(t.alpha_pct)}
+                    {points(t.alpha_pct)}
                   </td>
                 </tr>
               ))}

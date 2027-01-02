@@ -409,34 +409,6 @@
   color: var(--negative);
 }
 
-.ftqm-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 1rem;
-  margin: 1rem 0;
-}
-
-.ftqm-stat-label {
-  margin: 0;
-  font-size: var(--type-caption-size);
-  color: var(--text-muted);
-}
-
-.ftqm-stat-value {
-  margin: 0.15rem 0 0;
-  font-family: var(--font-mono);
-  font-size: var(--type-value-lg-size);
-  font-weight: var(--type-value-lg-weight);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-}
-
-.ftqm-stat-note {
-  margin: 0.1rem 0 0;
-  font-size: var(--type-micro-size);
-  color: var(--text-faint);
-}
-
 .ftqm-chart {
   margin: 0;
 }

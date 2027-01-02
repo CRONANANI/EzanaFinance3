@@ -1,5 +1,6 @@
 'use client';
 
+import { SummaryMetric, SummaryMetrics } from '@/components/ds/SummaryMetric';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { orgRequest } from '@/lib/org-request';
@@ -13,7 +14,11 @@ const FIELDS = [
   { key: 'sharpe', label: 'Sharpe', hint: 'Risk-adjusted, weighted most' },
   { key: 'max_drawdown_pct', label: 'Max drawdown %', hint: 'Largest peak-to-trough' },
   { key: 'volatility_pct', label: 'Volatility %', hint: 'Std. dev of returns' },
-  { key: 'benchmark_alpha_pct', label: 'Alpha %', hint: 'vs benchmark' },
+  {
+    key: 'benchmark_alpha_pct',
+    label: 'Alpha %',
+    hint: 'Against the benchmark, as you measure it',
+  },
 ];
 
 const TIER_LABEL = {
@@ -122,27 +127,18 @@ export function CouncilFundClient() {
       </header>
 
       {elo ? (
-        <div className="pcx-stat-row">
-          <div className="pcx-stat">
-            <div className="pcx-stat-value">{elo.current_rating}</div>
-            <div className="pcx-stat-label">Rating</div>
-            <div className="pcx-stat-sub">{TIER_LABEL[elo.tier] || elo.tier}</div>
-          </div>
-          <div className="pcx-stat">
-            <div className="pcx-stat-value">{elo.competition_rating}</div>
-            <div className="pcx-stat-label">Competition</div>
-            <div className="pcx-stat-sub">judged</div>
-          </div>
-          <div className="pcx-stat">
-            <div className="pcx-stat-value">{elo.fund_rating}</div>
-            <div className="pcx-stat-label">Fund</div>
-            <div className="pcx-stat-sub">self-reported</div>
-          </div>
-          <div className="pcx-stat">
-            <div className="pcx-stat-value">{elo.peak_rating}</div>
-            <div className="pcx-stat-label">Peak</div>
-          </div>
-        </div>
+        <SummaryMetrics label="Council rating" variant="analytical">
+          <SummaryMetric label="Rating" context={TIER_LABEL[elo.tier] || elo.tier}>
+            {elo.current_rating}
+          </SummaryMetric>
+          <SummaryMetric label="Competition" context="judged">
+            {elo.competition_rating}
+          </SummaryMetric>
+          <SummaryMetric label="Fund" context="self-reported">
+            {elo.fund_rating}
+          </SummaryMetric>
+          <SummaryMetric label="Peak">{elo.peak_rating}</SummaryMetric>
+        </SummaryMetrics>
       ) : (
         <p className="pcx-muted pcx-note">
           No rating yet. It appears after your teams compete or you report fund ratios.

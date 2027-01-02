@@ -45,12 +45,6 @@
   min-width: 0;
   scroll-margin-top: 88px;
 }
-.otd-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  min-width: 0;
-}
 .otd-scope {
   font-size: 12px;
   color: var(--text-muted);
@@ -429,10 +423,27 @@ button.otd-flag {
   gap: 5px;
   text-align: right;
 }
-.otd-flag__msg {
+.otd-flag > .otd-flag__msg,
+.otd-flag > .otd-flag__routed {
   grid-column: 2 / -1;
   font-size: 12px;
+  line-height: 1.5;
   color: var(--text-muted);
+}
+/* Two lines of the message. The rest is on hover and in the flag itself, one press away. */
+.otd-flag > .otd-flag__msg {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* Beside the fund book there is no room for a sixth column, so who it is routed to goes under the message. */
+.otd-queue--column .otd-flag {
+  grid-template-columns: 46px 72px minmax(0, 1fr) 76px 84px;
+}
+.otd-queue--column .otd-flag__to,
+.otd-queue--page .otd-flag__routed {
+  display: none;
 }
 button.otd-flag:hover .otd-flag__ticker,
 button.otd-flag:hover .otd-flag__action,
@@ -615,6 +626,73 @@ button.otd-flag:hover .otd-flag__who {
   color: var(--text-muted);
 }
 
+/* ── Holdings on a narrow page ───────────────────────────────────────────── */
+.otd-expand {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.otd-expand > .bi {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.otd-expand:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.otd-morerow {
+  display: none;
+}
+.otd-morerow dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+  padding: 4px 0 8px 20px;
+}
+.otd-morerow dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.otd-morerow dd {
+  margin: 2px 0 0;
+  color: var(--text-primary);
+}
+@container tcc (max-width: 1080px) {
+  .otd-table--holdings .otd-wide,
+  .otd-table--holdings .otd-ticker__text {
+    display: none;
+  }
+  .otd-expand {
+    display: inline-flex;
+  }
+  .otd-morerow {
+    display: table-row;
+  }
+  .otd-table--holdings th,
+  .otd-table--holdings td {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+}
+/* Where even those columns scroll, the ticker stays in view. */
+@container tcc (max-width: 760px) {
+  .otd-table--holdings tr:not(.otd-morerow) > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--app-bg);
+  }
+}
+
 /* ── Discussion ──────────────────────────────────────────────────────────── */
 .otd-page .otd-select {
   width: auto;
@@ -731,6 +809,13 @@ button.otd-flag:hover .otd-flag__who {
 }
 
 /* ── Gaps ────────────────────────────────────────────────────────────────── */
+@container tcc (min-width: 720px) {
+  .otd-gaps .tcc-pairs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+}
 .otd-gaps__links {
   display: flex;
   flex-wrap: wrap;

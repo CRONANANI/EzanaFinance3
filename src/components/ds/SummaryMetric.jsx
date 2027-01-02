@@ -7,6 +7,13 @@
  *     <SummaryMetric label="Market value" context="9 holdings">$4.92M</SummaryMetric>
  *   </SummaryMetrics>
  *
+ * Four kinds, and no fifth without a reason written in section 9:
+ *   standard       the row at the top of a page (the default)
+ *   institutional  a council page's one row that folds: OrgPageTop and OrgKpi, which draw this same component
+ *   analytical     figures inside a section, a dialog or a research answer: from the left, smaller, as many
+ *                  columns as fit. <SummaryMetrics variant="analytical">
+ *   featured       the one figure a page is about. <SummaryMetric variant="featured">
+ *
  * No hooks and no client code, so server components can use it too.
  */
 const cx = (...c) => c.filter(Boolean).join(' ');
@@ -21,13 +28,19 @@ export function SummaryMetrics({
   label,
   busy = false,
   edges = false,
+  variant = 'standard',
   className,
   children,
   ...rest
 }) {
   return (
     <div
-      className={cx('ds-smetrics', edges && 'ds-smetrics--edges', className)}
+      className={cx(
+        'ds-smetrics',
+        edges && 'ds-smetrics--edges',
+        variant === 'analytical' && 'ds-smetrics--analytical',
+        className,
+      )}
       role="list"
       aria-label={label}
       aria-busy={busy || undefined}
@@ -46,6 +59,7 @@ export function SummaryMetrics({
  * info       an InfoTip beside the label
  * icon       a small Bootstrap Icon before the label (optional)
  * visual     a small chart under the context (the "with chart" variant)
+ * full       the exact figure, when the one shown is shortened ($4.92M): read on hover and by a screen reader
  * words      the value is words, not a number, so it is set in the text face
  * loading    a placeholder of the same height
  */
@@ -58,6 +72,8 @@ export function SummaryMetric({
   icon,
   visual,
   title,
+  full,
+  variant = 'standard',
   words = false,
   na = false,
   loading = false,
@@ -65,7 +81,11 @@ export function SummaryMetric({
   valueClassName,
 }) {
   return (
-    <div className={cx('ds-smetric', className)} role="listitem" title={title}>
+    <div
+      className={cx('ds-smetric', variant === 'featured' && 'ds-smetric--featured', className)}
+      role="listitem"
+      title={title || full}
+    >
       <span className="ds-smetric__label">
         {icon ? <i className={cx('bi', icon)} aria-hidden="true" /> : null}
         <span>{label}</span>
@@ -82,7 +102,14 @@ export function SummaryMetric({
             valueClassName,
           )}
         >
-          {children}
+          {full && full !== children ? (
+            <>
+              <span aria-hidden="true">{children}</span>
+              <span className="ds-sr-only">{full}</span>
+            </>
+          ) : (
+            children
+          )}
         </span>
       )}
       {context && !loading ? <span className="ds-smetric__context">{context}</span> : null}

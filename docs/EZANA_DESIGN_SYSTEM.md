@@ -151,7 +151,18 @@ This replaced the grey tile and the separate `plain` strip on December 31, 2026.
 
 `edges` puts the first figure on the row's left edge and the last on its right one. Use it where the row sits directly above a table or chart of the same width (Key figures and Portfolio overview on the Dashboard).
 
-Variants: `icon`, `visual` (a small chart under the context) and `words` (the value is a phrase). Council pages use `OrgKpi`, a thin wrapper over the same component, inside `OrgPageTop`, which keeps them in one row that can be folded away (section 18).
+**Four looks, one component** (January 2, 2027). A new size or a local class is not a fifth.
+
+| Look          | How                                       | Where                                                          |
+| ------------- | ----------------------------------------- | -------------------------------------------------------------- |
+| Standard      | `SummaryMetrics`                          | The row at the top of a retail, partner, dataset or admin page |
+| Institutional | `OrgKpi` in `OrgPageTop` or `OrgKpiStrip` | Council pages. One row, folds away (section 18)                |
+| Analytical    | `SummaryMetrics variant="analytical"`     | Figures inside a section. Smaller, left aligned, no 80px       |
+| Featured      | `SummaryMetric variant="featured"`        | The one figure a section is about. At most one in a section    |
+
+**Numbers.** Every figure is written by `src/lib/format/financial.js`: `money` and `signedMoney` (cents), `percent` and `signedPercent`, `points` (the gap between two percentages, "+1.20 pp"), `basisPoints`, `multiple` ("24.1x"), `ratio`, `count`. Zero has no sign, a missing figure is N/A, and a module never writes its own `toFixed`. When a figure is shortened with `moneyCompact`, pass `full={fullMoney(v)}`, so the exact amount is there on hover and to a screen reader.
+
+Other props: `icon`, `visual` (a small chart under the context) and `words` (the value is a phrase). Council pages use `OrgKpi`, a thin wrapper over the same component, inside `OrgPageTop`, which keeps them in one row that can be folded away (section 18).
 
 Not summary metrics, and so not this component: the eight-figure grid inside Risk diagnostics, dense report strips in Quant Lab, clickable tiles that act as buttons (Global Empire), figures drawn over a map, the overview on Alternative Markets (each figure's name is its picker), and the ledger's strip on Home.
 
@@ -350,9 +361,9 @@ Every Team Hub page, Trading Desk, Competitions and Council Rankings (owner, Jan
 - `OrgPageTop` is the top of a page with figures: a slim toolbar, then the row. `OrgKpiStrip` is the row alone, for a second set inside a tab; it follows the page's own toggle. There is no third way, and no council page writes `SummaryMetrics` or `ds-smetrics` itself. A page that needs no figures gets none.
 - Three figures or nine, on a desktop or a phone, it is one row. Columns are as wide as their words, never forced equal. When they do not fit, the row scrolls sideways inside itself, fades at the edge that holds more, and can be reached with the keyboard. The page never scrolls sideways.
 - Label 12px, value 18 to 24px in tabular figures, context 12px. About 65px tall. Starts on the left edge. No fill, outline or line between figures.
-- **Folding.** The toggle is the first thing in the toolbar and stays there. Folded, the row has no height, padding or margin. The figures stay mounted, so nothing is fetched again. The choice is kept for each page, and figures are shown until the reader says otherwise.
+- **Folding.** The toggle is the first thing in the toolbar and stays there. Folded, the row has no height, padding or margin. The figures stay mounted, so nothing is fetched again. The choice is kept for each page, and figures are shown until the reader says otherwise. Once a page differs from the rest, a second small control applies its choice to every page.
 - **A breach is never folded away.** Give `OrgPageTop` an `alert`, in words: it stands beside the toggle while the figures are folded.
-- **Formats.** Currency with cents, a return with its sign and %, the gap between two returns in percentage points ("+36.65 pp") and called excess return. "Alpha" is for a figure adjusted for risk. Counts read "1 of 4". Colour only when the sign or the state means something.
+- **Formats.** Section 9's. The gap between two returns is in percentage points ("+36.65 pp") and called excess return. "Alpha" is for a figure adjusted for risk (section 19). Counts read "1 of 4". Colour only when the sign or the state means something.
 
 **Sidebar: three widths.**
 
@@ -376,7 +387,43 @@ Every Team Hub page, Trading Desk, Competitions and Council Rankings (owner, Jan
 | Independent sections stacked in a column | 32px                                               |
 
 - Two sections share a row through `tcc-row--50`, `--60` or `--65`. Each keeps its own height. A short one is not stretched, and a related section goes under it before space is left empty. Nothing is added only to fill a gap.
-- A long table beside short sections shows ten rows and "Show all".
+- A long table beside short sections shows ten rows and "Show all" (`useFirstRows`). Sorting and searching work on all the rows, not the ten. A table that is still far longer than its neighbours takes the full width under them instead (Sonar Research, All reports).
+- Two columns of unequal sections are two stacks, each with its own flow, so a short section on one side does not hold the other down (Compliance).
+- A list of counts is a grid across the page, not a narrow column under something taller (Trading Desk, coverage gaps).
+- A wide table never drops a column. What does not fit moves to a row that opens under the line, and the first column stays put when the table scrolls (Trading Desk, holdings).
 - No `min-height` on a section, except a chart. Find what makes a gap and remove it there: never a negative margin over it.
 
-**Exceptions.** Command Center has no fixed top: its figures are a card, and folding takes the card off the canvas while its place stays saved. Flag inbox, pitch archive, a pitch, a saved Sonar report and a council's own page have no figures at the top. The printed report keeps its own layout.
+**Exceptions.** Command Center has no fixed top: its figures are a card, and folding takes the card off the canvas while its place stays saved. Flag inbox, a pitch, a saved Sonar report and a council's own page have no figures at the top. The printed report keeps its own layout.
+
+## 19. Every dashboard: composition, space and width
+
+For retail, partner, council, dataset and admin pages alike (January 2, 2027). `npm run test:dashboard-system` holds what a test can hold.
+
+**Composition.**
+
+1. Say what the page is for, then order its sections: what needs an answer, what explains it, the detail, the record.
+2. Width follows content. A table of six columns or more, or a long chart, takes the row. A list of pairs takes a third. Equal widths are for equal content.
+3. Put sections beside each other when they are read together and are near the same height. If one is much shorter, give it a related section underneath, or move the long one to its own row. Never stretch it, and never add a card to fill the gap.
+4. A component's head is one line: title, then its one note or control on the right. A control that serves one section stands in that section.
+5. No figure twice on a page. No figures at the top where they say nothing.
+
+**Space.** The scale is section 18's: 4 to 8px inside a pair, 8 to 16 between related lines, 24 between columns, 32 to 40 between sections. Page padding is the shell's.
+
+- Empty space is a fault with a cause: a fixed or minimum height, `align-items: stretch`, doubled padding, a grid that keeps a place for something hidden, a loading shape taller than what follows. Find it and correct it there. No negative margin, and no rule for one page that hides it.
+- Nothing to show takes the room of a sentence. An empty state is a line or two at the start of the section, never a tall box with centred words. A chart with no data gives its height back.
+- A loading shape has the size of what replaces it, built from `Skeleton` and `SummaryMetricsSkeleton`.
+- What is folded or not allowed for this reader releases its room, its margin and its hairline.
+
+**Width.** Look at 1440, 1280, 1024, 768 and 390px, and on council pages with each sidebar. The page never scrolls sideways; a table may, inside itself. A narrow screen changes the order or the density, and never removes information without a way to open it.
+
+**Borderless.** Sections are told apart by space, type and at most one hairline between rows or columns. No outline, shadow, tinted panel or line around a section or between figures. Exceptions are in section 13.
+
+**What a figure is called.** The name must match the method.
+
+| Name               | Means                                                    | Unit     |
+| ------------------ | -------------------------------------------------------- | -------- |
+| Excess return      | Return minus the benchmark's over the same days          | pp       |
+| Alpha              | What is left after beta: a regression, or Jensen's alpha | % a year |
+| Alpha, as reported | A figure someone sent us whose method we do not know     | %        |
+
+A label may be corrected. The stored field, its past values and archived reports are not recalculated or renamed with it.

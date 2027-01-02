@@ -49,7 +49,7 @@ export const ROLE_SHORT = {
 };
 export const CATEGORY_LABELS = {
   calibration: 'Calibration',
-  alpha_vs_sector: 'Alpha vs market',
+  alpha_vs_sector: 'Excess return over the market',
   research_output: 'Research output',
   learning: 'Learning',
   task_efficiency: 'Task efficiency',
@@ -57,7 +57,7 @@ export const CATEGORY_LABELS = {
   strategy_pnl: 'Strategy P&L',
   execution_quality: 'Execution quality',
   backtest_research: 'Backtest research',
-  portfolio_alpha: 'Portfolio alpha',
+  portfolio_alpha: 'Portfolio excess return',
   risk_management: 'Risk management',
   allocation_discipline: 'Allocation discipline',
   leadership: 'Leadership',
