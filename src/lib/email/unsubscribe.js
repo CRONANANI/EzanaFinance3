@@ -14,6 +14,10 @@ export const UNSUBSCRIBE_CATEGORIES = {
     setting: 'notifications_email_community',
     label: 'community notification emails (new followers and activity)',
   },
+  competitions: {
+    setting: 'notifications_email_competitions',
+    label: 'competition reminders, announcements and weekly standings',
+  },
 };
 
 function secret() {

@@ -4,16 +4,23 @@
 
 ## Steps
 
-1. **Basics**: name, group type, description, tags, banner link, expected players.
-2. **Dates**: registration open and close, trading start and end, optional practice period (players trade from registration; portfolios reset at the trading start, recorded in the ledger).
-3. **Cash and securities**: preset (Casual, Classroom, Strict), starting cash ($1,000 to $10,000,000), minimum buy price, securities (US stocks and ETFs on; mutual funds, OTC and Toronto shown off with the reason), fractional shares, limit and stop orders.
-4. **Trading rules**: short selling (minimum price, collateral, borrow fee), margin (borrow limit, interest, margin-call level), day trading, max trades a day, flat or percentage commission, position limit, portfolio resets (limit and last date). Sector cap and minimum holdings are shown off with the reason.
-5. **Joining**: open, request to join, invite link only, or password; public or unlisted; player cap; minimum trades to be ranked.
-6. **Review**: the plain-language rule list players will see, then Save draft or Publish.
+1. **Details**: name, description, banner (uploaded, cropped to 1600 by 560 and stored as WebP), host name and organization, contact email, group, expected participants, participant limit.
+2. **Schedule**: time zone, registration open and close (both optional), trading start and end, optional practice period. A timeline draws the result. Times that a clock change skips or repeats are pointed out (`timezone.js`).
+3. **Market and portfolio**: template, starting cash ($1,000 to $10,000,000), lowest share price, commission, securities (US stocks and ETFs; the rest shown as not available, with the reason), order types.
+4. **Trading and scoring**: trades needed to be ranked, position limit, trades per day; under Advanced settings short selling, margin, day trading, fractional shares and resets.
+5. **Access and invitations**: open registration, private invitation, host approval or password; public or unlisted; how the first invitation link works; the weekly email.
+6. **Review and publish**: everything, with what is missing at the top.
+
+The preview beside the form is the component participants see, so the two cannot drift apart.
+
+## Templates
+
+`PRESETS` in `rules.js`: Beginner (`casual`), University classroom (`classroom`), Standard investment competition (`standard`), Advanced trading competition (`strict`). The keys are old and stay, because stored rules and links use them. Competition templates on the list page offers these and the host's earlier competitions. A copy takes settings only: no people, trades, results, links or dates in the past.
 
 ## Behaviour
 
-- New games keep a local draft in the browser (never the password) until saved.
-- The server re-validates everything with `normalizeRules()`; a failed save jumps to the step with the first error.
-- Publishing needs both trading dates, with the end in the future.
-- After trading starts, results-changing settings (`LOCKED_AFTER_START`) are locked in the form and refused by the server. Other changes bump the rules version, are stored in `hosted_competition_rule_versions` and announced to players with an optional change note.
+- A draft is made on the server after the first name of three characters, and saves itself about a second after a change. `clientDraftId` makes the first save safe to repeat. Saves run one after another.
+- Autosave keeps every valid field and says which one it could not keep. Save draft and Publish refuse instead.
+- The step is stored, so a draft opens where it was left, on any device. The password is never sent back to the browser.
+- Publishing asks once, emails nobody, and answers with the first private link when access is by invitation. That link is shown that one time.
+- Starting cash is fixed once one person has joined. After trading starts `LOCKED_AFTER_START` is locked in the form and refused by the server. Any other change makes a new rules version and tells participants.

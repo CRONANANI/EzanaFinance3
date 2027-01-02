@@ -147,7 +147,7 @@ test('Skip stores completion under the existing key and goes to Competitions', a
   await unmount();
 });
 
-test('the last step offers the studio on the Casual preset and completes the tour', async () => {
+test('the last step offers the studio on the beginner preset and completes the tour', async () => {
   await mount();
   for (let n = 0; n < 5; n += 1) await click(byText('button', 'Continue'));
   assert.equal(heading(), "Let's create your first competition.");
@@ -162,7 +162,7 @@ test('the last step offers the studio on the Casual preset and completes the tou
 test('a reload or a detour resumes the step; ?replay=1 starts over, even after completion', async () => {
   sessionStorage.setItem(W.STEP_KEY, '3');
   await mount();
-  assert.equal(heading(), 'Six short steps, three presets.');
+  assert.equal(heading(), 'Six short steps, four starting points.');
   await unmount();
   localStorage.setItem(W.SEEN_KEY, '1');
   await mount('https://ezana.world/partner-dashboard/welcome?replay=1');
@@ -198,10 +198,10 @@ test('studio demo: presets switch locally and show only real settings', async ()
       .find((t) => t.textContent.startsWith(label))
       ?.querySelector('.pl-switch')
       ?.hasAttribute('data-on');
-  assert.equal(byText('.pl-preset', 'Casual').getAttribute('aria-pressed'), 'true');
+  assert.equal(byText('.pl-preset', 'Beginner').getAttribute('aria-pressed'), 'true');
   assert.equal(on('Short selling'), PRESETS.casual.rules.shortSelling);
   assert.equal(on('Margin'), PRESETS.casual.rules.margin);
-  await click(byText('.pl-preset', 'Strict'));
+  await click(byText('.pl-preset', 'Advanced trading competition'));
   assert.equal(on('Short selling'), PRESETS.strict.rules.shortSelling, 'mirrors the real preset');
   for (const label of ['Mutual funds', 'OTC', 'Toronto']) {
     const badge = [...host.querySelectorAll('.pl-badge')].find((b) =>
@@ -225,7 +225,7 @@ test('illustrative controls are not keyboard targets', async () => {
     const focusable = [
       ...preview.querySelectorAll('button, a[href], input, [tabindex]:not([tabindex="-1"])'),
     ];
-    const allowed = s === 1 ? 5 : s === 3 ? 3 : 0;
+    const allowed = s === 1 ? 5 : s === 3 ? 4 : 0;
     assert.equal(focusable.length, allowed, `step ${s + 1}`);
     assert.equal(preview.querySelectorAll('.pl-chip button, .pl-chip a').length, 0);
     await unmount();

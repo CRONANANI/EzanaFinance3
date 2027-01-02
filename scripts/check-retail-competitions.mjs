@@ -649,7 +649,16 @@ test('server guards: routes authenticate, host routes check hosting, sample demo
     const src = read(r);
     /* Account creation is the one public write: it is IP rate-limited instead. */
     if (r.endsWith(join('signup', 'route.js'))) assert.match(src, /checkRateLimit\(/, r);
-    else assert.match(src, /withApiGuard|getAuthUser|isCommunityDemoViewer/, r);
+    /* Opting out of invitations needs no account either: the signed link names the address. */
+    else if (r.endsWith(join('opt-out', 'route.js'))) {
+      assert.match(src, /checkRateLimit\(/, r);
+      assert.match(src, /emailFromOptOutToken\(/, r);
+      assert.doesNotMatch(
+        src.split('export async function POST')[0],
+        /getAdminClient\(\)/,
+        'opening it changes nothing',
+      );
+    } else assert.match(src, /withApiGuard|getAuthUser|isCommunityDemoViewer/, r);
     assert.doesNotMatch(src, /ADMIN_LOCK_SECRET/, r);
   }
   const host = read('src/lib/competitions/retail/service-host.js');

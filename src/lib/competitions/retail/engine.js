@@ -35,7 +35,8 @@ export const ORDER_ERRORS = Object.freeze({
   bad_stop: 'Enter a stop price greater than zero.',
   no_price: 'A live price is not available for this ticker right now.',
   stale_quote: 'The latest price for this ticker is out of date. Try again shortly.',
-  not_allowed_market: 'Only US stocks and ETFs listed on NYSE, Nasdaq, NYSE American, NYSE Arca or Cboe can be traded in this game.',
+  not_allowed_market:
+    'Only US stocks and ETFs listed on NYSE, Nasdaq, NYSE American, NYSE Arca or Cboe can be traded in this game.',
   mutual_fund: 'Mutual funds are not tradable in this game.',
   shorting_off: 'Short selling is off in this game.',
   below_min_price: 'This stock is below the minimum share price for this game.',
@@ -44,7 +45,8 @@ export const ORDER_ERRORS = Object.freeze({
   max_trades: 'You have reached the most trades allowed today in this game.',
   position_limit: 'This trade would put more of your portfolio in one stock than the game allows.',
   insufficient_funds: 'Not enough cash or buying power for this trade.',
-  short_collateral: 'Not enough equity to hold this short position under the game\'s collateral rule.',
+  short_collateral:
+    "Not enough equity to hold this short position under the game's collateral rule.",
   margin_call: 'Your account is below the margin-call level. Reduce positions before adding more.',
   not_enough_shares: 'You do not hold that many shares.',
   not_enough_short: 'You are not short that many shares.',
@@ -52,6 +54,11 @@ export const ORDER_ERRORS = Object.freeze({
   sell_first: 'Sell your long position before shorting this stock.',
   market_closed_calendar: 'The market calendar does not cover today; trading is paused.',
   no_account: 'Your game account is not open yet.',
+  trading_closed: 'Trading is not open in this competition right now.',
+  not_approved: 'You are not an active participant in this competition.',
+  account_changed: 'Another order of yours was just filled. Check your portfolio and try again.',
+  too_many_open: 'You have 50 open orders, the most allowed. Cancel one to place another.',
+  no_resets_left: 'You have used all your resets.',
 });
 
 /** A five-letter Nasdaq symbol ending in X is a mutual fund by convention. */
@@ -122,12 +129,15 @@ function reject(code, extra = {}) {
  * limit and stop prices, which are order instructions, not executable prices.
  */
 export function parseOrderRequest(body = {}) {
-  const symbol = String(body.symbol || body.ticker || '').trim().toUpperCase();
+  const symbol = String(body.symbol || body.ticker || '')
+    .trim()
+    .toUpperCase();
   const side = String(body.side || '').toLowerCase();
   const orderType = String(body.orderType || body.order_type || 'market').toLowerCase();
   const qty = body.quantity != null && body.quantity !== '' ? Number(body.quantity) : null;
   const amount = body.amount != null && body.amount !== '' ? Number(body.amount) : null;
-  const limitPrice = body.limitPrice != null && body.limitPrice !== '' ? Number(body.limitPrice) : null;
+  const limitPrice =
+    body.limitPrice != null && body.limitPrice !== '' ? Number(body.limitPrice) : null;
   const stopPrice = body.stopPrice != null && body.stopPrice !== '' ? Number(body.stopPrice) : null;
   const rid = String(body.clientRequestId || body.client_request_id || '');
   return {
@@ -139,7 +149,8 @@ export function parseOrderRequest(body = {}) {
     limitPrice: Number.isFinite(limitPrice) ? limitPrice : null,
     stopPrice: Number.isFinite(stopPrice) ? stopPrice : null,
     clientRequestId: /^[A-Za-z0-9_-]{8,64}$/.test(rid) ? rid : null,
-    thesisNote: typeof body.thesisNote === 'string' ? body.thesisNote.trim().slice(0, 1000) || null : null,
+    thesisNote:
+      typeof body.thesisNote === 'string' ? body.thesisNote.trim().slice(0, 1000) || null : null,
   };
 }
 
@@ -219,7 +230,8 @@ export function evaluateOrder({
   if (!(quantity > 0)) return reject(rules.fractionalShares ? 'bad_quantity' : 'whole_shares');
 
   if (order.side === 'sell' && quantity > held + 1e-9) return reject('not_enough_shares');
-  if (order.side === 'cover' && (held >= 0 || quantity > -held + 1e-9)) return reject('not_enough_short');
+  if (order.side === 'cover' && (held >= 0 || quantity > -held + 1e-9))
+    return reject('not_enough_short');
   if (order.side === 'buy' && held < 0) return reject('cover_first');
   if (order.side === 'short' && held > 0) return reject('sell_first');
 
@@ -233,7 +245,8 @@ export function evaluateOrder({
     );
     if (openedToday || addedToday) return reject('no_day_trading');
   }
-  if (rules.maxTradesPerDay && todayFills.length >= rules.maxTradesPerDay) return reject('max_trades');
+  if (rules.maxTradesPerDay && todayFills.length >= rules.maxTradesPerDay)
+    return reject('max_trades');
 
   /* Fill now, or rest until it triggers / the market opens. */
   const fillNow = status.open && triggers(order, price);
@@ -247,14 +260,21 @@ export function evaluateOrder({
 
   const adding = order.side === 'buy' || order.side === 'short';
   if (adding) {
-    const before = valueAccount({ cash: account.cash, holdings, prices: { ...prices, [order.symbol]: price } });
+    const before = valueAccount({
+      cash: account.cash,
+      holdings,
+      prices: { ...prices, [order.symbol]: price },
+    });
     const cashAfter = round2(account.cash + (order.side === 'buy' ? -gross : gross) - commission);
     if (order.side === 'buy' && cashAfter < minCash) return reject('insufficient_funds');
 
     const newQty = order.side === 'buy' ? held + quantity : held - quantity;
     const positionValue = Math.abs(round2(newQty * price));
     const equityAfter = round2(before.equity - commission);
-    if (rules.positionLimitPct < 100 && positionValue > (rules.positionLimitPct / 100) * Math.max(equityAfter, 0) + 0.005) {
+    if (
+      rules.positionLimitPct < 100 &&
+      positionValue > (rules.positionLimitPct / 100) * Math.max(equityAfter, 0) + 0.005
+    ) {
       return reject('position_limit');
     }
 
@@ -294,7 +314,10 @@ export function evaluateOrder({
  * does in the database. Used by the simulation tests and the demo game.
  * Returns { account, holdings } (new objects) or throws on a rejected fill.
  */
-export function applyFill({ account, holdings }, { symbol, side, quantity, price, commission, tradingDay }) {
+export function applyFill(
+  { account, holdings },
+  { symbol, side, quantity, price, commission, tradingDay },
+) {
   const list = holdings.map((h) => ({ ...h }));
   const idx = list.findIndex((h) => h.symbol === symbol);
   const old = idx >= 0 ? Number(list[idx].quantity) : 0;
@@ -328,7 +351,8 @@ export function applyFill({ account, holdings }, { symbol, side, quantity, price
     const prev = list[idx];
     const avg =
       side === 'buy' || side === 'short'
-        ? Math.round(((Math.abs(old) * prev.avgCost + quantity * price) / Math.abs(newQty)) * 1e6) / 1e6
+        ? Math.round(((Math.abs(old) * prev.avgCost + quantity * price) / Math.abs(newQty)) * 1e6) /
+          1e6
         : prev.avgCost;
     list[idx] = { ...prev, quantity: newQty, avgCost: avg };
   }
@@ -352,7 +376,8 @@ export function replayAccount({ ledger = [], fills = [] }) {
   for (const f of fills) {
     if (Date.parse(f.created_at) <= lastReset) continue;
     const sign = f.side === 'buy' || f.side === 'cover' ? 1 : -1;
-    pos[f.symbol] = Math.round(((pos[f.symbol] || 0) + sign * Number(f.quantity)) * QTY_DP) / QTY_DP;
+    pos[f.symbol] =
+      Math.round(((pos[f.symbol] || 0) + sign * Number(f.quantity)) * QTY_DP) / QTY_DP;
   }
   const holdings = Object.entries(pos)
     .filter(([, q]) => q !== 0)

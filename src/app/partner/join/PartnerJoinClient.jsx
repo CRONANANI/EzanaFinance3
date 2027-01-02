@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Checkbox, Input, SkeletonText } from '@/components/ds';
+import { ActionButton, Alert, Checkbox, Input, SkeletonText } from '@/components/ds';
 import { useAuth } from '@/components/auth-context';
 import { supabase } from '@/lib/supabase-browser';
 import { switchTo } from '@/lib/app-context/client';
@@ -10,14 +10,45 @@ import { api } from '@/components/competitions/retail/client';
 
 /**
  * Private partner invite. Asks only for a password (the invite already holds
- * the name and email). The server claims the invite atomically, so a link can
- * be redeemed once; a retry after a failure is safe.
+ * the name and email). The link itself never reaches this component: the
+ * middleware keeps it in a cookie only the server can read. The server claims
+ * the invite atomically, so a link can be redeemed once; a retry after a
+ * failure is safe.
  */
-export function PartnerJoinClient({ token }) {
+const BACK_HERE = '/partner/join';
+
+const DEAD = {
+  used: {
+    title: 'This invitation has already been used',
+    text: 'If you set up your account with it, sign in to the partner area.',
+  },
+  expired: {
+    title: 'This invitation has expired',
+    text: 'Ask Ezana for a new link. Nothing you entered was lost, because nothing was set up yet.',
+  },
+  revoked: {
+    title: 'This invitation was withdrawn',
+    text: 'Ask Ezana for a new link if you still expect to host.',
+  },
+  busy: {
+    title: 'Your account is being set up',
+    text: 'This invitation is being used right now. Wait a minute, then sign in to the partner area.',
+  },
+  missing: {
+    title: 'Open the link in your invitation again',
+    text: 'This page needs the personal link Ezana sent you. If you already set up your account, sign in to the partner area.',
+  },
+  offline: {
+    title: 'The invitation could not be checked',
+    text: 'Check your connection and try again. Your invitation has not been used.',
+  },
+};
+
+export function PartnerJoinClient() {
   const router = useRouter();
   const { user } = useAuth() || {};
   const [invite, setInvite] = useState(null);
-  const [dead, setDead] = useState(false);
+  const [dead, setDead] = useState(null);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [age, setAge] = useState(false);
@@ -26,22 +57,18 @@ export function PartnerJoinClient({ token }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!token) {
-      setDead(true);
-      return;
-    }
-    api(`/api/partner-invite?token=${encodeURIComponent(token)}`).then((r) => {
+    api('/api/partner-invite').then((r) => {
       if (r.ok && r.data.ok) setInvite(r.data);
-      else setDead(true);
+      else if (r.status === 0 || r.status === 429 || r.status >= 500) setDead('offline');
+      else setDead(DEAD[r.data?.reason] ? r.data.reason : 'missing');
     });
-  }, [token]);
+  }, []);
 
   const signedInAsInvitee =
     user?.email && invite?.email && user.email.toLowerCase() === invite.email.toLowerCase();
   /* The email already has an Ezana account: sign in to it and come straight back here. */
   const needsSignIn = Boolean(invite?.accountExists && !signedInAsInvitee);
-  const backHere = `/partner/join?invite=${encodeURIComponent(token)}`;
-  const signInHref = `/auth/signin?redirect=${encodeURIComponent(backHere)}`;
+  const signInHref = `/auth/signin?redirect=${encodeURIComponent(BACK_HERE)}`;
 
   async function switchAccount() {
     await supabase.auth.signOut();
@@ -59,7 +86,6 @@ export function PartnerJoinClient({ token }) {
     const r = await api('/api/partner-invite', {
       method: 'POST',
       body: {
-        token,
         password: signedInAsInvitee ? undefined : password,
         ageConfirmed: age,
         termsAccepted: terms,
@@ -79,6 +105,8 @@ export function PartnerJoinClient({ token }) {
         return;
       }
     }
+    /* The session in hand still says what the account was before. */
+    if (signedInAsInvitee) await supabase.auth.refreshSession().catch(() => {});
     const opened = await switchTo('partner', { next: '/partner-dashboard/welcome' });
     if (!opened.ok) {
       setBusy(false);
@@ -88,15 +116,16 @@ export function PartnerJoinClient({ token }) {
 
   if (dead) {
     return (
-      <div className="hc-walk">
-        <h1 className="hc-title">This invite link has expired or was already used</h1>
-        <p className="hc-body" style={{ marginTop: 12 }}>
-          If you already set up your account,{' '}
-          <a className="hc-link" href="/auth/partner/signin">
-            sign in to the partner area
-          </a>
-          . Otherwise ask Ezana for a new link.
-        </p>
+      <div className="hc-walk hc-stack">
+        <h1 className="hc-title">{DEAD[dead].title}</h1>
+        <p className="hc-body">{DEAD[dead].text}</p>
+        <div className="hc-actions">
+          {dead === 'offline' ? (
+            <ActionButton onClick={() => window.location.reload()}>Try again</ActionButton>
+          ) : (
+            <ActionButton href="/auth/partner/signin">Sign in to the partner area</ActionButton>
+          )}
+        </div>
       </div>
     );
   }
@@ -132,13 +161,13 @@ export function PartnerJoinClient({ token }) {
             ) : null}
             <div className="hc-actions" style={{ marginTop: 12 }}>
               {user ? (
-                <button type="button" className="hc-btn hc-btn--primary" onClick={switchAccount}>
+                <ActionButton variant="primary" onClick={switchAccount}>
                   Sign out and sign in as {invite.email}
-                </button>
+                </ActionButton>
               ) : (
-                <a href={signInHref} className="hc-btn hc-btn--primary">
+                <ActionButton variant="primary" href={signInHref}>
                   Sign in to continue
-                </a>
+                </ActionButton>
               )}
             </div>
           </div>
@@ -198,13 +227,9 @@ export function PartnerJoinClient({ token }) {
               />
             </div>
             <div className="hc-wide hc-actions">
-              <button
-                type="submit"
-                className="hc-btn hc-btn--primary"
-                disabled={busy || !age || !terms}
-              >
+              <ActionButton type="submit" variant="primary" disabled={busy || !age || !terms}>
                 {busy ? 'Setting up' : 'Create my partner account'}
-              </button>
+              </ActionButton>
             </div>
             {msg ? (
               <div className="hc-wide">

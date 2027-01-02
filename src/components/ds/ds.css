@@ -369,6 +369,10 @@ body.light-mode .ds-act--primary:hover {
     border-color 0.15s ease;
   flex-shrink: 0;
 }
+/* No mark until it is ticked: a white one on the empty box read as ticked in dark mode. */
+.ds-checkbox input:not(:checked) + .ds-checkbox-box > .bi {
+  visibility: hidden;
+}
 .ds-checkbox input:checked + .ds-checkbox-box {
   background: var(--emerald);
   border-color: var(--emerald);

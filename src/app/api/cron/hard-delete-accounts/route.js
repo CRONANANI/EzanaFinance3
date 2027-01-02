@@ -45,6 +45,10 @@ async function run(request) {
       ]);
       if (runs.error || asked.error) throw runs.error || asked.error;
 
+      /* Competition trades cannot be erased, so the person is taken off them first. */
+      const forgotten = await admin.rpc('hosted_competition_forget_user', { p_user: acct.id });
+      if (forgotten.error) throw forgotten.error;
+
       const { error: authErr } = await admin.auth.admin.deleteUser(acct.id);
       if (authErr) {
         throw authErr;

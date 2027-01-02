@@ -21,7 +21,11 @@ import {
   DEMO_STANDINGS,
 } from './partner-welcome-demo';
 
-const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const usd0 = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
 const pct = (n) => `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
 const leaderValue = DEMO_SERIES[DEMO_SERIES.length - 1];
 
@@ -37,7 +41,13 @@ function Spark({ height = 72, label }) {
   });
   const line = pts.map((p) => p.join(',')).join(' ');
   return (
-    <svg className="pl-spark" viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" role="img" aria-label={label}>
+    <svg
+      className="pl-spark"
+      viewBox={`0 0 ${w} ${height}`}
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={label}
+    >
       <polygon className="pl-spark-area" points={`0,${height} ${line} ${w},${height}`} />
       <polyline className="pl-spark-line" points={line} pathLength="1" />
     </svg>
@@ -102,7 +112,9 @@ function Standings({ rows = DEMO_STANDINGS, compact = false }) {
             {compact ? null : (
               <>
                 <td className="pl-num">{r.trades}</td>
-                <td className={`pl-num ${r.move > 0 ? 'pl-pos' : r.move < 0 ? 'pl-neg' : 'pl-muted'}`}>
+                <td
+                  className={`pl-num ${r.move > 0 ? 'pl-pos' : r.move < 0 ? 'pl-neg' : 'pl-muted'}`}
+                >
                   {r.move === 0 ? 'Same' : r.move > 0 ? `Up ${r.move}` : `Down ${-r.move}`}
                 </td>
               </>
@@ -125,7 +137,10 @@ const Chip = ({ icon, children, tone }) => (
 /* ── Step 1: the competition at a glance ── */
 function OverviewPreview() {
   return (
-    <Frame title={DEMO_GAME.name} meta={`${DEMO_GAME.status} · ${DEMO_GAME.day} · ${DEMO_GAME.registrationState}`}>
+    <Frame
+      title={DEMO_GAME.name}
+      meta={`${DEMO_GAME.status} · ${DEMO_GAME.day} · ${DEMO_GAME.registrationState}`}
+    >
       <div className="pl-stats">
         <Stat label="Starting balance" value={usd0.format(DEMO_GAME.startingCash)} />
         <Stat label="Players" value={DEMO_GAME.players} />
@@ -135,7 +150,9 @@ function OverviewPreview() {
       <div className="pl-split">
         <div>
           <div className="pl-sub">Leader&apos;s portfolio</div>
-          <Spark label={`Leader's portfolio rising from ${usd0.format(DEMO_GAME.startingCash)} to ${usd0.format(leaderValue)}`} />
+          <Spark
+            label={`Leader's portfolio rising from ${usd0.format(DEMO_GAME.startingCash)} to ${usd0.format(leaderValue)}`}
+          />
         </div>
         <div>
           <div className="pl-sub">Top of the standings</div>
@@ -153,18 +170,51 @@ function OverviewPreview() {
 
 /* ── Step 2: the partner workspace, with a small local demo ── */
 const AREAS = [
-  { id: 'home', label: 'Home', icon: 'bi-house-door', n: 1, caption: 'Your partner home: a shortcut to every area.' },
-  { id: 'dashboard', label: 'Dashboard', icon: 'bi-speedometer2', n: 2, caption: 'Audience growth, revenue, top content and recent activity.' },
-  { id: 'competitions', label: 'Competitions', icon: 'bi-trophy', n: 3, caption: 'Create games, approve players and follow the standings.' },
-  { id: 'community', label: 'Community', icon: 'bi-people', n: 4, caption: 'Engage your followers and members.' },
-  { id: 'studio', label: 'Content Studio', icon: 'bi-mortarboard', n: 5, caption: 'Build courses and videos, and write articles.' },
+  {
+    id: 'home',
+    label: 'Home',
+    icon: 'bi-house-door',
+    n: 1,
+    caption: 'Your partner home: a shortcut to every area.',
+  },
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    icon: 'bi-speedometer2',
+    n: 2,
+    caption: 'Audience growth, revenue, top content and recent activity.',
+  },
+  {
+    id: 'competitions',
+    label: 'Competitions',
+    icon: 'bi-trophy',
+    n: 3,
+    caption: 'Create games, approve players and follow the standings.',
+  },
+  {
+    id: 'community',
+    label: 'Community',
+    icon: 'bi-people',
+    n: 4,
+    caption: 'Engage your followers and members.',
+  },
+  {
+    id: 'studio',
+    label: 'Content Studio',
+    icon: 'bi-mortarboard',
+    n: 5,
+    caption: 'Build courses and videos, and write articles.',
+  },
 ];
 
 function WorkspacePreview() {
   const [area, setArea] = useState('competitions');
   const active = AREAS.find((a) => a.id === area);
   return (
-    <Frame title="Ezana Partners" meta="Choose an area to see what it is for. This preview does not open anything.">
+    <Frame
+      title="Ezana Partners"
+      meta="Choose an area to see what it is for. This preview does not open anything."
+    >
       <div className="pl-ws">
         <div className="pl-ws-nav" role="group" aria-label="Partner areas">
           {AREAS.map((a) => (
@@ -184,7 +234,8 @@ function WorkspacePreview() {
             </button>
           ))}
           <span className="pl-ws-account">
-            <i className="bi bi-person-circle" aria-hidden="true" /> Profile menu: settings and log out
+            <i className="bi bi-person-circle" aria-hidden="true" /> Profile menu: settings and log
+            out
           </span>
         </div>
         <div className="pl-ws-main">
@@ -197,7 +248,10 @@ function WorkspacePreview() {
               <span className="pl-ws-big">1 live</span>
               <span className="pl-muted">{DEMO_GAME.players} players</span>
             </div>
-            <div className="pl-ws-tile" data-on={area === 'dashboard' || area === 'home' ? '' : undefined}>
+            <div
+              className="pl-ws-tile"
+              data-on={area === 'dashboard' || area === 'home' ? '' : undefined}
+            >
               <span className="pl-sub">Dashboard</span>
               <span className="pl-ws-big">Audience</span>
               <span className="pl-muted">and recent activity</span>
@@ -258,7 +312,12 @@ function Toggle({ label, on, note }) {
   return (
     <div className="pl-toggle">
       <span>{label}</span>
-      <span className="pl-switch" data-on={on ? '' : undefined} aria-label={on ? 'On' : 'Off'} role="img" />
+      <span
+        className="pl-switch"
+        data-on={on ? '' : undefined}
+        aria-label={on ? 'On' : 'Off'}
+        role="img"
+      />
       {note ? <span className="pl-muted pl-toggle-note">{note}</span> : null}
     </div>
   );
@@ -279,7 +338,14 @@ function StudioPreview() {
       </ol>
       <div className="pl-presets" role="group" aria-label="Preset">
         {Object.entries(PRESETS).map(([key, p]) => (
-          <button key={key} type="button" data-native-button className="pl-preset" aria-pressed={preset === key} onClick={() => setPreset(key)}>
+          <button
+            key={key}
+            type="button"
+            data-native-button
+            className="pl-preset"
+            aria-pressed={preset === key}
+            onClick={() => setPreset(key)}
+          >
             <strong>{p.label}</strong>
             <span>{p.hint}</span>
           </button>
@@ -340,7 +406,10 @@ function StudioPreview() {
 /* ── Step 5: the host console ── */
 function ConsolePreview() {
   return (
-    <Frame title={`Host console · ${DEMO_GAME.name}`} meta={`${DEMO_GAME.status} · ${DEMO_GAME.day} · Rules locked`}>
+    <Frame
+      title={`Host console · ${DEMO_GAME.name}`}
+      meta={`${DEMO_GAME.status} · ${DEMO_GAME.day} · Rules locked`}
+    >
       <div className="pl-stats">
         <Stat label="Players" value={DEMO_GAME.players} />
         <Stat label="Waiting" value={DEMO_GAME.pending} tone="gold" />
@@ -426,7 +495,10 @@ function LaunchPreview() {
           <div className="pl-muted">Hosting is on for your partner account.</div>
         </div>
       </div>
-      <Frame title={DEMO_GAME.name} meta={`${usd0.format(DEMO_GAME.startingCash)} starting cash · ${DEMO_GAME.players} players · ${DEMO_GAME.weeks} weeks`}>
+      <Frame
+        title={DEMO_GAME.name}
+        meta={`${usd0.format(DEMO_GAME.startingCash)} starting cash · ${DEMO_GAME.players} players · ${DEMO_GAME.weeks} weeks`}
+      >
         <ol className="pl-flow">
           {flow.map(([icon, title, sub], i) => (
             <li key={title}>
@@ -449,7 +521,14 @@ function LaunchPreview() {
   );
 }
 
-const PREVIEWS = [OverviewPreview, WorkspacePreview, CompetitionPreview, StudioPreview, ConsolePreview, LaunchPreview];
+const PREVIEWS = [
+  OverviewPreview,
+  WorkspacePreview,
+  CompetitionPreview,
+  StudioPreview,
+  ConsolePreview,
+  LaunchPreview,
+];
 
 export function PartnerWelcomePreview({ step }) {
   const Preview = PREVIEWS[step] || OverviewPreview;

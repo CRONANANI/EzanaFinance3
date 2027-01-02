@@ -8,7 +8,7 @@
  * - six steps, Back, Continue, Skip the tour, final "Create your first competition";
  * - completion is stored under `ez-partner-welcome-seen` ('1') on Skip or on the final
  *   CTA only, never by moving between steps;
- * - Skip goes to /partner-dashboard/competitions, the CTA to the studio's Casual preset;
+ * - Skip goes to /partner-dashboard/competitions, the CTA to the studio's beginner preset;
  * - replay: Competitions links to /partner-dashboard/welcome?replay=1, which starts at
  *   step 1 whether or not the tour was completed.
  * The current step survives a reload or a detour through a link (sessionStorage), and is
@@ -70,8 +70,8 @@ export const STEPS = [
     nav: 'Create',
     title: 'Set the rules. Make it yours.',
     eyebrow: 'Creation studio',
-    headline: 'Six short steps, three presets.',
-    body: 'Start from Casual, Classroom or Strict and change what you like: name, dates, starting cash, securities, trading rules, and who can join.',
+    headline: 'Six short steps, four starting points.',
+    body: 'Start from a beginner, classroom, standard or advanced setup and change what you like: name, dates, starting cash, securities, trading rules, and who can join.',
     points: [
       ['bi-calendar-range', 'Registration and trading dates, with an optional practice period.'],
       ['bi-cash-stack', 'Starting cash, commissions, position limits and resets.'],
@@ -99,8 +99,14 @@ export const STEPS = [
     headline: "Let's create your first competition.",
     body: 'You can now configure a competition, invite participants, set trading rules, follow the standings and talk to your players.',
     points: [
-      ['bi-server', 'Every fill uses a price Ezana fetches on the server, never one sent by a browser.'],
-      ['bi-journal-check', 'Trades and cash entries are kept as a permanent record; a reset is recorded, not erased.'],
+      [
+        'bi-server',
+        'Every fill uses a price Ezana fetches on the server, never one sent by a browser.',
+      ],
+      [
+        'bi-journal-check',
+        'Trades and cash entries are kept as a permanent record; a reset is recorded, not erased.',
+      ],
       ['bi-eye', 'The ranking and tie rules are published on every game page.'],
     ],
     note: 'You can replay this tour from Competitions at any time.',
@@ -224,7 +230,13 @@ export function PartnerWelcome() {
       </div>
 
       <footer className="pl-foot">
-        <button type="button" className="hc-btn hc-btn--text" onClick={() => go(i - 1)} disabled={i === 0} aria-label="Back to the previous step">
+        <button
+          type="button"
+          className="hc-btn hc-btn--text"
+          onClick={() => go(i - 1)}
+          disabled={i === 0}
+          aria-label="Back to the previous step"
+        >
           <i className="bi bi-arrow-left" aria-hidden="true" /> Back
         </button>
         <div className="pl-foot-right">
@@ -234,11 +246,20 @@ export function PartnerWelcome() {
             </button>
           )}
           {last ? (
-            <button type="button" className="hc-btn hc-btn--primary" onClick={() => finish(CREATE_TO)}>
+            <button
+              type="button"
+              className="hc-btn hc-btn--primary"
+              onClick={() => finish(CREATE_TO)}
+            >
               Create your first competition <i className="bi bi-arrow-right" aria-hidden="true" />
             </button>
           ) : (
-            <button type="button" className="hc-btn hc-btn--primary" onClick={() => go(i + 1)} aria-label={`Continue to ${STEPS[i + 1].nav}`}>
+            <button
+              type="button"
+              className="hc-btn hc-btn--primary"
+              onClick={() => go(i + 1)}
+              aria-label={`Continue to ${STEPS[i + 1].nav}`}
+            >
               Continue <i className="bi bi-arrow-right" aria-hidden="true" />
             </button>
           )}

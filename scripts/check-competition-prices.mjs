@@ -62,6 +62,13 @@ function fakeDb(tables = {}) {
         order: () => q,
         limit: () => q,
         eq: (k, v) => ((out = out.filter((r) => r[k] === v)), q),
+        or: () => q,
+        not: (k, _op, v) => ((out = out.filter((r) => (r[k] ?? null) !== v)), q),
+        is: (k, v) => ((out = out.filter((r) => (r[k] ?? null) === v)), q),
+        lt: (k, v) => ((out = out.filter((r) => r[k] < v)), q),
+        gt: (k, v) => ((out = out.filter((r) => r[k] > v)), q),
+        gte: (k, v) => ((out = out.filter((r) => r[k] >= v)), q),
+        range: (a, b) => ((out = out.slice(a, b + 1)), q),
         in: (k, vs) => ((out = out.filter((r) => vs.includes(r[k]))), q),
         lte: (k, v) => ((out = out.filter((r) => r[k] <= v)), q),
         contains: (k, v) => (
@@ -69,12 +76,14 @@ function fakeDb(tables = {}) {
           q
         ),
         update: (p) => ((patch = p), q),
-        insert: async (r) => (rows.push(r), { error: null }),
-        upsert: async (r, { onConflict }) => {
+        insert: async (r) => (rows.push(...[].concat(r)), { error: null }),
+        upsert: async (list, { onConflict }) => {
           const keys = onConflict.split(',');
-          const at = rows.findIndex((x) => keys.every((k) => x[k] === r[k]));
-          if (at >= 0) rows[at] = { ...rows[at], ...r };
-          else rows.push({ id: rows.length + 1, ...r });
+          for (const r of [].concat(list)) {
+            const at = rows.findIndex((x) => keys.every((k) => x[k] === r[k]));
+            if (at >= 0) rows[at] = { ...rows[at], ...r };
+            else rows.push({ id: rows.length + 1, ...r });
+          }
           return { error: null };
         },
         maybeSingle: async () => ({ data: out[0] || null, error: null }),
@@ -85,7 +94,54 @@ function fakeDb(tables = {}) {
       };
       return q;
     },
-    async rpc(fn, { p_rows: list } = {}) {
+    /* What the database functions do, as far as these tests look. The functions themselves run on a
+       real Postgres in test:competition-launch-db. */
+    async rpc(fn, args = {}) {
+      const { p_rows: list, p_competition: id } = args;
+      const t_ = (n) => (tables[n] = tables[n] || []);
+      const g = t_('hosted_competitions').find((x) => x.id === id);
+      const log = (action) =>
+        t_('hosted_competition_audit_log').push({ competition_id: id, action });
+      if (fn === 'hosted_competition_advance') {
+        const at = db.now.getTime();
+        const started = g.status === 'published' && at >= Date.parse(g.trading_starts_at);
+        if (started) g.status = 'active';
+        const ended = g.status === 'active' && at >= Date.parse(g.trading_ends_at);
+        if (ended) Object.assign(g, { status: 'ended', ended_at: db.now.toISOString() });
+        return { data: { started, ended }, error: null };
+      }
+      if (fn === 'hosted_competition_standing_inputs')
+        return {
+          data: t_('hosted_competition_participants')
+            .filter((p) => p.competition_id === id)
+            .map((p) => {
+              const of = (n) => t_(n).filter((x) => x.participant_id === p.id);
+              const a = of('hosted_competition_accounts')[0];
+              return {
+                participant_id: p.id,
+                display_name: p.display_name,
+                status: p.status,
+                cash: a.cash,
+                starting_cash: a.starting_cash,
+                trades: of('hosted_competition_fills').length,
+                holdings: of('hosted_competition_holdings'),
+                equity: of('hosted_competition_valuations').map((v) => v.equity),
+              };
+            }),
+          error: null,
+        };
+      if (fn === 'hosted_competition_finalize') {
+        if (g.status !== 'ended') return { data: false, error: null };
+        g.status = 'finalized';
+        t_('hosted_competition_standings').push({
+          competition_id: id,
+          as_of: args.p_as_of,
+          kind: 'final',
+          rows: list,
+        });
+        log('finalized');
+        return { data: true, error: null };
+      }
       if (fn !== 'store_market_last_prices') return { data: null, error: null };
       const t = (tables.market_last_prices = tables.market_last_prices || []);
       for (const r of list) {
@@ -267,6 +323,7 @@ async function runJob(db, handler, at) {
     key: process.env.FMP_API_KEY,
     order: process.env.COMPETITION_PRICE_SOURCES,
   };
+  db.now = at;
   process.env.FMP_API_KEY = 'k';
   delete process.env.COMPETITION_PRICE_SOURCES;
   globalThis.fetch = net(handler).fetchImpl;
@@ -301,6 +358,14 @@ test('a refused close holds the day, says so once, and a later run settles it', 
   assert.equal(r.valued, 1);
   assert.equal(db.tables.hosted_competition_valuations[0].equity, 102000);
   assert.equal(db.tables.hosted_competition_valuations[0].as_of, '2027-03-19');
+});
+
+test('the minutes right after the close are too early for a closing price', async () => {
+  const db = seed(game());
+  let r = await runJob(db, () => [200, [fmpRow('AAPL', 120)]], new Date('2027-03-19T20:05:00Z'));
+  assert.equal(r.valued + r.held, 0);
+  r = await runJob(db, () => [200, [fmpRow('AAPL', 120)]], new Date('2027-03-19T20:20:00Z'));
+  assert.equal(r.valued, 1);
 });
 
 test('a provider repeating an old day does not settle today', async () => {

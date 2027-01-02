@@ -66,6 +66,13 @@ const SignInCard = ({ variant = 'user', redirectTo, oauthErrorMessage }) => {
       const chosen = await chooseContext(context, {
         accessToken: signInData?.session?.access_token,
       });
+      /* A competition account has no Personal, Partner or Organization version to choose: it
+         opens its competitions, and comes back to the one it was sent from. */
+      if (chosen.data?.code === 'COMPETITION_SCOPE') {
+        navigating = true;
+        window.location.assign(destination.startsWith('/c/') ? destination : '/c');
+        return;
+      }
       if (!chosen.ok) {
         /* Signed in but not where they asked: never drop them into another environment. */
         await supabase.auth.signOut({ scope: 'local' });

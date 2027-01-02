@@ -2309,16 +2309,19 @@
     "avatars": {
       "access": "public"
     },
+    "competition-banners": {
+      "access": "public"
+    },
     "congress-photos": {
       "access": "public"
+    },
+    "org-dossiers": {
+      "access": "private"
     },
     "org-uploads": {
       "access": "private"
     },
     "pitch-deliverables": {
-      "access": "private"
-    },
-    "org-dossiers": {
       "access": "private"
     }
   },
@@ -2368,6 +2371,12 @@
       "sonar_model_controls": "server",
       "sonar_model_leases": "server",
       "sonar_model_runs": "server"
+    },
+    "supabase/migrations/20261231200000_hosted_competitions_launch.sql": {
+      "hosted_competition_registrations": "server",
+      "hosted_competition_messages": "server",
+      "hosted_competition_funnel": "server",
+      "email_suppressions": "server"
     }
   },
   "reviewed": {

@@ -16,6 +16,7 @@ export function getDefaultUserSettings() {
     notifications_email_alerts: true,
     notifications_email_community: false,
     notifications_email_newsletter: true,
+    notifications_email_competitions: true,
     notifications_desktop_enabled: false,
 
     display_name: '',
@@ -57,4 +58,3 @@ export function getDefaultUserSettings() {
     security_login_alerts: true,
   };
 }
-
