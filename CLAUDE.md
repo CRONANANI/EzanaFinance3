@@ -283,6 +283,8 @@ Sonar responses must be designed as adaptive financial intelligence interfaces r
 - A council's record is never shown, linked or copied by a profile. Credentials come from records, never from a form.
 - Hosting, judging or sponsoring a competition never gives access to people who look for work. An employer is a verified membership
   (SQL 24), never a name, and each look asks `employer_can_see` again. People are never scored or ranked.
+- A council's public page is `councilView` (`src/lib/councils/model.js`, SQL 26). One that nobody claimed shows no result, figure or person, and
+  is never called a customer or a partner. A page asks who is signed in with `getPageUser()`; `getCurrentUser()` needs a request.
 
 ## Org (university) surface
 

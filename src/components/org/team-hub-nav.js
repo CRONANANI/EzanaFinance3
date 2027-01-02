@@ -116,6 +116,13 @@ export const ORG_NAV_SECTIONS = [
     label: 'Investment Network',
     items: [
       {
+        key: 'councilDirectory',
+        href: '/councils',
+        label: 'Council Directory',
+        icon: 'bi-buildings',
+        needs: 'directory',
+      },
+      {
         key: 'councilRankings',
         href: '/council-rankings',
         label: 'Council Rankings',
@@ -154,6 +161,7 @@ export const ORG_NAV_SECTIONS = [
         href: '/professional?tab=card',
         label: 'Ezana Card',
         icon: 'bi-person-vcard',
+        needs: 'network',
         tab: 'card',
       },
       {
@@ -161,6 +169,7 @@ export const ORG_NAV_SECTIONS = [
         href: '/professional?tab=connections',
         label: 'Connections',
         icon: 'bi-people-fill',
+        needs: 'network',
         tab: 'connections',
       },
       { key: 'messages', href: '/community/messages', label: 'Messages', icon: 'bi-chat-dots' },
@@ -183,11 +192,17 @@ export function teamHubNavFor(role) {
   return TEAM_HUB_NAV.filter((item) => !item.roles || item.roles.includes(role));
 }
 
-/** The same, by section. A section with nothing for the role is left out. */
-export function orgNavSectionsFor(role) {
+/**
+ * The same, by section. A section with nothing for the role is left out, and so is a destination
+ * that `needs` something the server has not said is open (`open`, from /api/org/nav-counts).
+ */
+export function orgNavSectionsFor(role, open = null) {
   return ORG_NAV_SECTIONS.map((s) => ({
     ...s,
-    items: s.items.filter((item) => !item.roles || item.roles.includes(role)),
+    items: s.items.filter(
+      (item) =>
+        (!item.roles || item.roles.includes(role)) && (!item.needs || open?.[item.needs] === true),
+    ),
   })).filter((s) => s.items.length);
 }
 

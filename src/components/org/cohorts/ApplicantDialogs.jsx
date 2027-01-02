@@ -651,6 +651,108 @@ export function AddApplicantDialog({ cohort, request, sample, onClose, onAdded }
   );
 }
 
+/* A form's page on the internet (/apply/<slug>). Off until someone turns it on. */
+function PublicPage({ form, send, busy }) {
+  const local = (v) => {
+    if (!v) return '';
+    const d = new Date(v);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+  const [f, setF] = useState({
+    title: form.title || '',
+    intro: form.intro || '',
+    eligibility: form.eligibility || '',
+    opens_at: local(form.opens_at),
+    closes_at: local(form.closes_at),
+  });
+  const [saved, setSaved] = useState(false);
+  const set = (k) => (e) => {
+    setSaved(false);
+    setF((x) => ({ ...x, [k]: e.target.value }));
+  };
+  const path = `/apply/${form.public_slug}`;
+  const on = form.public_page === true;
+  return (
+    <div className="coh-form coh-gap">
+      <h3 className="coh-subhead">Public page</h3>
+      <div className="coh-actionrow">
+        <button
+          type="button"
+          className={`tcc-toggle${on ? ' is-on' : ''}`}
+          aria-pressed={on}
+          disabled={busy || !form.public_slug}
+          onClick={() => send({ public_page: !on })}
+        >
+          {on ? 'Anyone with the link can apply' : 'No public page'}
+        </button>
+        {on ? (
+          <a className="tcc-link" href={path} target="_blank" rel="noreferrer">
+            {path}
+          </a>
+        ) : null}
+      </div>
+      {on && !form.is_open ? (
+        <p className="coh-hint">The page says applications are closed until collection is open.</p>
+      ) : null}
+      <Input
+        id="coh-page-title"
+        label="Title"
+        maxLength={120}
+        value={f.title}
+        onChange={set('title')}
+      />
+      <Textarea
+        id="coh-page-intro"
+        label="About the council and the positions"
+        rows={3}
+        maxLength={2000}
+        value={f.intro}
+        onChange={set('intro')}
+      />
+      <Textarea
+        id="coh-page-who"
+        label="Who can apply"
+        rows={2}
+        maxLength={1000}
+        value={f.eligibility}
+        onChange={set('eligibility')}
+      />
+      <div className="coh-form__pair">
+        <Input
+          id="coh-page-open"
+          label="Opens"
+          type="datetime-local"
+          value={f.opens_at}
+          onChange={set('opens_at')}
+        />
+        <Input
+          id="coh-page-close"
+          label="Closes"
+          type="datetime-local"
+          value={f.closes_at}
+          onChange={set('closes_at')}
+        />
+      </div>
+      <div>
+        <button
+          type="button"
+          className="tcc-textbtn tcc-textbtn--accent"
+          disabled={busy}
+          onClick={async () => {
+            const iso = (v) => (v ? new Date(v).toISOString() : null);
+            setSaved(await send({ ...f, opens_at: iso(f.opens_at), closes_at: iso(f.closes_at) }));
+          }}
+        >
+          Save the page
+        </button>
+        <span className="coh-hint" role="status">
+          {saved ? ' Saved.' : ''}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 /* ── Application form builder ────────────────────────────────────────────── */
 export function FormBuilderDialog({ cohort, form, canManage, request, sample, onClose }) {
   const [busy, setBusy] = useState(false);
@@ -709,8 +811,8 @@ export function FormBuilderDialog({ cohort, form, canManage, request, sample, on
     >
       <SampleNote on={sample} />
       <p className="coh-body">
-        The fields managers fill in for each applicant. There is no public application page, so
-        nobody applies through a link.
+        The questions each applicant answers. Managers can fill them in, and people can apply by
+        themselves once the form is open and has a public page.
       </p>
       {form && canManage && (
         <div className="coh-actionrow">
@@ -738,6 +840,9 @@ export function FormBuilderDialog({ cohort, form, canManage, request, sample, on
           </button>
         </div>
       )}
+      {form && 'public_page' in form && canManage && !sample ? (
+        <PublicPage form={form} send={send} busy={busy} />
+      ) : null}
       <h3 className="coh-subhead">Fields</h3>
       {fields.length === 0 ? (
         <p className="coh-body coh-dim">

@@ -37,8 +37,10 @@ const read = (p) => fs.readFileSync(p, 'utf8');
 const NOW = Date.UTC(2026, 10, 15, 12);
 
 test('sidebar: three sections in order, with the role rules', () => {
-  const names = (role) =>
-    Object.fromEntries(orgNavSectionsFor(role).map((s) => [s.label, s.items.map((i) => i.label)]));
+  const names = (role, open = { network: true, directory: true }) =>
+    Object.fromEntries(
+      orgNavSectionsFor(role, open).map((s) => [s.label, s.items.map((i) => i.label)]),
+    );
   const executive = names('executive');
   assert.deepEqual(Object.keys(executive), ['Team Hub', 'Investment Network', 'Professional']);
   assert.deepEqual(executive['Team Hub'], [
@@ -58,7 +60,16 @@ test('sidebar: three sections in order, with the role rules', () => {
     'Reports',
     'Team Permissions',
   ]);
-  assert.deepEqual(executive['Investment Network'], ['Council Rankings', 'Competitions']);
+  assert.deepEqual(executive['Investment Network'], [
+    'Council Directory',
+    'Council Rankings',
+    'Competitions',
+  ]);
+  /* Not yet open, or not known: not offered. */
+  for (const open of [null, {}, { network: false }]) {
+    assert.ok(!names('executive', open).Professional.includes('Ezana Card'));
+    assert.ok(!names('executive', open)['Investment Network'].includes('Council Directory'));
+  }
   assert.deepEqual(executive.Professional, [
     'My Professional Profile',
     'Body of Work',

@@ -358,7 +358,13 @@ export async function readDesk(userId) {
   check(links.error);
   const { memberships, credentials } = await recordsOf(db, userId, works);
   const suggestions = profile ? await suggestionsFor(db, memberships, works) : [];
+  const { error: closed } =
+    process.env.PROFESSIONAL_NETWORK === 'off'
+      ? { error: true }
+      : await db.from('professional_cards').select('id').limit(1);
   return {
+    /* Cards and connections are offered once their tables are there. */
+    network: !closed,
     profile: profile ? { ...cleanProfile(profile), ...pickFlags(profile) } : null,
     person,
     works: works.map(({ user_id: _u, source_id: _s, published: _p, ...w }) => ({
