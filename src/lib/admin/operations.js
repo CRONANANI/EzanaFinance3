@@ -116,6 +116,13 @@ export const ADMIN_OPERATIONS = {
     'partner_invite',
   ),
 
+  /* Employers and what each partner may do. Never who can be found, and nobody's profile. */
+  'network.list': op(`${A}/network`, 'GET', 'partners.manage', 'read', 'employer', {
+    auditRead: true,
+  }),
+  'network.decide': op(`${A}/network`, 'POST', 'partners.manage', 'sensitive', 'employer'),
+  'network.grant': op(`${A}/network`, 'PUT', 'partners.manage', 'sensitive', 'employer'),
+
   /* Competitions */
   'competitions.create': op(
     `${A}/competitions`,

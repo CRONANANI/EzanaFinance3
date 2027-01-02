@@ -63,6 +63,8 @@ test('sidebar: three sections in order, with the role rules', () => {
     'My Professional Profile',
     'Body of Work',
     'Credentials',
+    'Ezana Card',
+    'Connections',
     'Messages',
   ]);
   const pm = teamHubNavFor('portfolio_manager').map((i) => i.key);
